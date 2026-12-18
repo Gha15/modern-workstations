@@ -2,6 +2,7 @@ package dev.modernworkstations.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.modernworkstations.Config;
 import dev.modernworkstations.ModernGui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -34,7 +35,7 @@ public abstract class RecipeBookMixin {
 		int textureHeight,
 		Operation<Void> original
 	) {
-		if (ModernGui.isCurrentScreenStyled()) {
+		if (Config.get().recipeBook && ModernGui.isCurrentScreenStyled()) {
 			ModernGui.drawRecipeBook(graphics, x, y, width, height);
 		} else {
 			original.call(graphics, pipeline, texture, x, y, u, v, width, height, textureWidth, textureHeight);

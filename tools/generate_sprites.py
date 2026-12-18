@@ -1,4 +1,4 @@
-"""Generates the mod's original sprite art (run from the project root: python3 tools/generate_sprites.py).
+"""Generates the mod's original sprite art (into the modern_workstations namespace; the mod swaps it in at runtime) (run from the project root: python3 tools/generate_sprites.py).
 
 Every pixel is computed here; no existing texture is read or copied.
 """
@@ -6,7 +6,7 @@ import os
 from PIL import Image, ImageDraw
 
 ROOT = "src/main/resources/assets"
-SPR = os.path.join(ROOT, "minecraft/textures/gui/sprites/container")
+SPR = os.path.join(ROOT, "modern_workstations/textures/gui/sprites/container")
 
 
 def rgba(h, a=255):
@@ -76,7 +76,7 @@ save(tile(110, 16, 0x101318, 0x161A21, 0x5A6C8E), SPR, "anvil/text_field.png")
 save(tile(110, 16, 0x181B21, 0x1B1F26, 0x2A303A), SPR, "anvil/text_field_disabled.png")
 
 # recipe book: tabs, recipe slots and the recipe popup
-RB = os.path.join(ROOT, "minecraft/textures/gui/sprites/recipe_book")
+RB = os.path.join(ROOT, "modern_workstations/textures/gui/sprites/recipe_book")
 
 
 def tab(selected):
@@ -128,6 +128,63 @@ overlay = tile(32, 32, 0x232831, 0x1C2027, 0x0B0D11, highlight=0xFFFFFF)
 save(overlay, RB, "overlay_recipe.png")
 with open(os.path.join(RB, "overlay_recipe.png.mcmeta"), "w") as f:
     f.write('{"gui": {"scaling": {"type": "nine_slice", "width": 32, "height": 32, "border": 4}}}\n')
+
+# creative inventory: 7 top and 7 bottom tabs, selected and unselected, plus the scroller
+CR = os.path.join(SPR, "creative_inventory")
+
+
+def creative_tab(index, selected, bottom):
+    w, h = 26, 32
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    body_top, body_bottom = (0x2A303A, 0x2A303A) if selected else (0x1C2027, 0x181B21)
+    edge = rgba(0x0B0D11)
+    for y in range(h):
+        c = mix(rgba(body_top), rgba(body_bottom), y / (h - 1))
+        for x in range(w):
+            px[x, y] = c
+    # rounded outer end (top for top tabs), open end merging into the panel
+    for x in range(w):
+        px[x, 0] = edge
+    for y in range(h):
+        px[0, y] = edge
+        px[w - 1, y] = edge
+    px[0, 0] = px[w - 1, 0] = (0, 0, 0, 0)
+    px[1, 0] = px[w - 2, 0] = (0, 0, 0, 0)
+    px[0, 1] = px[w - 1, 1] = (0, 0, 0, 0)
+    px[1, 1] = px[w - 2, 1] = edge
+    for x in range(2, w - 2):
+        px[x, 1] = mix(px[x, 1], rgba(0xFFFFFF), 0.10)
+    if selected:
+        # accent stripe at the outer end, and no border where it joins the panel
+        for x in range(3, w - 3):
+            px[x, 2] = rgba(0x5CC8FF)
+        for y in range(h - 5, h):
+            if index != 1:
+                px[0, y] = mix(rgba(body_top), rgba(body_bottom), y / (h - 1))
+            if index != 7:
+                px[w - 1, y] = mix(rgba(body_top), rgba(body_bottom), y / (h - 1))
+    if bottom:
+        im = im.transpose(Image.FLIP_TOP_BOTTOM)
+    return im
+
+
+for i in range(1, 8):
+    for sel in (False, True):
+        for bottom in (False, True):
+            name = "tab_%s_%s_%d.png" % ("bottom" if bottom else "top", "selected" if sel else "unselected", i)
+            save(creative_tab(i, sel, bottom), CR, name)
+save(scroller(0xA9B4C4, 0x5A6372), CR, "scroller.png")
+save(scroller(0x4A5260, 0x3A414D), CR, "scroller_disabled.png")
+
+# settings gear icon for the pause and title menu buttons
+gear = Image.new("RGBA", (15, 15), (0, 0, 0, 0))
+d = ImageDraw.Draw(gear)
+c = rgba(0xD3DAE4)
+d.ellipse([3, 3, 11, 11], outline=c, width=2)
+for (x0, y0, x1, y1) in [(6, 0, 8, 3), (6, 11, 8, 14), (0, 6, 3, 8), (11, 6, 14, 8), (2, 2, 3, 3), (11, 2, 12, 3), (2, 11, 3, 12), (11, 11, 12, 12)]:
+    d.rectangle([x0, y0, x1, y1], fill=c)
+save(gear, ROOT, "modern_workstations/textures/gui/sprites/icon/settings.png")
 
 # mod icon: dark rounded tile, 3x3 grid, arrow, accent rim
 S = 128

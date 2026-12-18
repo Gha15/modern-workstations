@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
@@ -44,7 +45,8 @@ import org.spongepowered.asm.mixin.injection.At;
 	ShulkerBoxScreen.class,
 	HopperScreen.class,
 	DispenserScreen.class,
-	CrafterScreen.class
+	CrafterScreen.class,
+	CreativeModeInventoryScreen.class
 })
 public abstract class PanelBackgroundMixin {
 	@WrapOperation(

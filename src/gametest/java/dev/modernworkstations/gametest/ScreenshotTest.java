@@ -240,7 +240,79 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.takeScreenshot("mw_inventory_recipe_book");
 			context.runOnClient(mc -> mc.player.closeContainer());
 			context.waitTicks(3);
+
+			// ---- creative inventory: default tab, search tab, inventory tab ----
+			world.getServer().runCommand("gamemode creative @a");
+			context.waitTicks(10);
+			context.runOnClient(mc -> mc.gui.setScreen(null));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen);
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_creative");
+			int[] cr = context.computeOnClient(mc -> new int[] {acc(mc).modernWorkstations$leftPos(), acc(mc).modernWorkstations$topPos()});
+			click(context, scale, cr[0] + 195 - 14, cr[1] - 14);
+			context.waitTicks(5);
+			context.getInput().typeChars("glass");
+			context.waitTicks(5);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_creative_search");
+			click(context, scale, cr[0] + 195 - 14, cr[1] + 136 + 14);
+			context.waitTicks(5);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_creative_inventory");
+			context.runOnClient(mc -> mc.gui.setScreen(null));
+			context.waitTicks(3);
+
+			// ---- pause menu, settings screen, key binding, other theme ----
+			context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+			context.waitTicks(10);
+			hover(context, scale, context.computeOnClient(mc -> mc.gui.screen().width / 2), context.computeOnClient(mc -> mc.gui.screen().height / 4 + 40));
+			context.takeScreenshot("mw_pause");
+			context.runOnClient(mc -> mc.gui.setScreen(null));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> dev.modernworkstations.Keys.OPEN_SETTINGS);
+			context.waitTicks(5);
+			boolean settingsOpen = context.computeOnClient(mc -> mc.gui.screen() instanceof dev.modernworkstations.SettingsScreen);
+			log("K opens the settings: " + settingsOpen);
+			check(settingsOpen, "settings key did not open the settings screen");
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_settings");
+			context.runOnClient(mc -> {
+				dev.modernworkstations.Config c = dev.modernworkstations.Config.get();
+				c.theme = dev.modernworkstations.Config.Theme.AMETHYST;
+				c.accent = dev.modernworkstations.Config.Accent.GOLD;
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+			});
+			context.waitTicks(10);
+			hover(context, scale, context.computeOnClient(mc -> mc.gui.screen().width / 2), context.computeOnClient(mc -> mc.gui.screen().height / 4 + 40));
+			context.takeScreenshot("mw_pause_amethyst_gold");
+
+			// ---- toggles: turning workstations off gives vanilla back ----
+			boolean styledOn = context.computeOnClient(mc -> dev.modernworkstations.ModernGui.isStyled(new net.minecraft.client.gui.screens.inventory.CraftingScreen(
+				new net.minecraft.world.inventory.CraftingMenu(0, mc.player.getInventory()), mc.player.getInventory(), net.minecraft.network.chat.Component.empty())));
+			context.runOnClient(mc -> dev.modernworkstations.Config.get().workstations = false);
+			boolean styledOff = context.computeOnClient(mc -> dev.modernworkstations.ModernGui.isStyled(new net.minecraft.client.gui.screens.inventory.CraftingScreen(
+				new net.minecraft.world.inventory.CraftingMenu(0, mc.player.getInventory()), mc.player.getInventory(), net.minecraft.network.chat.Component.empty())));
+			String sprite = context.computeOnClient(mc -> dev.modernworkstations.SpriteSwap.swap(net.minecraft.resources.Identifier.withDefaultNamespace("container/stonecutter/recipe")).toString());
+			log("workstations toggle: on=" + styledOn + " off=" + styledOff + " stonecutter sprite when off=" + sprite);
+			check(styledOn && !styledOff && sprite.startsWith("minecraft:"), "workstation toggle did not restore vanilla");
+			context.runOnClient(mc -> {
+				dev.modernworkstations.Config c = dev.modernworkstations.Config.get();
+				c.workstations = true;
+				c.theme = dev.modernworkstations.Config.Theme.SLATE;
+				c.accent = dev.modernworkstations.Config.Accent.PER_SCREEN;
+				mc.gui.setScreen(null);
+			});
+			context.waitTicks(3);
 		}
+
+		// ---- main menu (after leaving the world) ----
+		context.waitForScreen(net.minecraft.client.gui.screens.TitleScreen.class);
+		context.waitTicks(60);
+		context.getInput().setCursorPos(5, 5);
+		context.takeScreenshot("mw_title");
 	}
 
 	// ---- helpers ----

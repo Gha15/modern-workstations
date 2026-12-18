@@ -9,7 +9,13 @@
 		"ContainerLabelMixin",
 		"ContainerScreenAccessor",
 		"BrewingGuideMixin",
-		"RecipeBookMixin"
+		"RecipeBookMixin",
+		"GuiSpriteMixin",
+		"OptionsMixin",
+		"KeybindTickMixin",
+		"ButtonStyleMixin",
+		"PauseScreenMixin",
+		"TitleScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -52,7 +52,7 @@ public abstract class BrewingGuideMixin extends AbstractContainerScreen<BrewingS
 	@Unique
 	private void modernWorkstations$applyLayout() {
 		int guideWidth = BrewingGuide.widthFor(this.width, this.imageWidth);
-		boolean show = BrewingGuide.open && guideWidth > 0;
+		boolean show = BrewingGuide.enabled() && BrewingGuide.open && guideWidth > 0;
 		int total = this.imageWidth + (show ? BrewingGuide.GAP + guideWidth : 0);
 		this.leftPos = (this.width - total) / 2;
 		this.updateScreenPositions();
@@ -62,7 +62,7 @@ public abstract class BrewingGuideMixin extends AbstractContainerScreen<BrewingS
 	@Inject(method = "extractBackground", at = @At("TAIL"))
 	private void modernWorkstations$renderGuide(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (this.modernWorkstations$guide != null) {
-			this.modernWorkstations$guide.render(graphics, this.font, ModernGui.BREWING_ACCENT);
+			this.modernWorkstations$guide.render(graphics, this.font, ModernGui.accent(ModernGui.BREWING_ACCENT));
 		}
 	}
 

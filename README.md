@@ -2,12 +2,17 @@
 
 A client-side Fabric mod for **Minecraft 26.4** that gives the workstation screens a clean, dark, modern look:
 crafting table, furnace, blast furnace, smoker, anvil, smithing table, grindstone, stonecutter, loom,
-cartography table, enchanting table and brewing stand, plus your inventory, chests (single, double, barrels,
-ender chests), shulker boxes, hoppers, dispensers, droppers, the crafter and the recipe book.
+cartography table, enchanting table and brewing stand, plus your inventory, the creative inventory, chests (single,
+double, barrels, ender chests), shulker boxes, hoppers, dispensers, droppers, the crafter, the recipe book, the pause
+menu and the main menu. Everything can be switched on/off and customised in the **Modern UI settings** (press **K**).
 
 ![Preview](docs/preview.png)
 
 ![More screens](docs/more-screens.png)
+
+![Creative inventory](docs/creative.png)
+
+![Menus and settings](docs/menus-and-settings.png)
 
 ![Brewing guide](docs/brewing-guide.png)
 
@@ -24,6 +29,12 @@ ender chests), shulker boxes, hoppers, dispensers, droppers, the crafter and the
   - recipes you can brew right now (bottle and ingredient on hand) are highlighted and listed first
   - hover any icon for the full item tooltip; scroll with the mouse wheel; **+** marks longer-lasting and **II** stronger versions
   - singleplayer reads the world's real recipes (datapacks included); on servers it uses the game's built-in vanilla recipes, minus any the server doesn't allow
+- **Pause menu and main menu**: a panel behind the buttons and modern buttons with a smooth accent glow
+- **Modern UI settings** (press **K**, rebindable under Controls > Key Binds, or click the gear in the corner of the pause/main menu):
+  - turn each part on or off: workstations, chests & storage, inventory (survival + creative), recipe book, potion guide, pause menu, main menu
+  - theme (Slate, Midnight, Charcoal, Amethyst, Forest, Crimson), panel opacity, accent colour (per screen or one of 9 colours)
+  - slot hover style (glow, outline, off), and each animation on or off
+  - saved in `config/modern_workstations.json`
 - Matching original sprites for stonecutter and loom buttons, scrollers, enchant rows and the anvil name field
 
 Purely visual and client-side. It works on vanilla servers and doesn't change gameplay, recipes, menus or slot positions.
@@ -47,7 +58,7 @@ Purely visual and client-side. It works on vanilla servers and doesn't change ga
 ## Install
 
 1. Install Fabric Loader 0.20.1+ for Minecraft 26.4 using the installer from fabricmc.net.
-2. Put `modern-workstations-1.2.0.jar` into your `.minecraft/mods` folder.
+2. Put `modern-workstations-1.3.0.jar` into your `.minecraft/mods` folder.
 3. Start the game with the Fabric profile.
 
 ## Build
@@ -60,7 +71,7 @@ Purely visual and client-side. It works on vanilla servers and doesn't change ga
 and saves screenshots to `build/run/clientGameTest/screenshots/`.
 
 All art is generated: panels are drawn in code (`ModernGui`, `Paint`) and the sprites come from
-`tools/generate_sprites.py`. No textures from Minecraft or other mods are included.
+`tools/generate_sprites.py`. No textures from Minecraft or other mods are included. The mod's sprites live in its own namespace and are only swapped in for parts you have switched on, so resource packs and vanilla are untouched when a part is off.
 
 ## License
 

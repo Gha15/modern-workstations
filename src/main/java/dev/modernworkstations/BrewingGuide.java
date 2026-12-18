@@ -101,7 +101,7 @@ public final class BrewingGuide {
 	}
 
 	public void layout(int leftPos, int topPos, int imageWidth, int imageHeight, int guideWidth) {
-		this.visible = open && guideWidth > 0;
+		this.visible = enabled() && open && guideWidth > 0;
 		this.x = leftPos + imageWidth + GAP;
 		this.y = topPos;
 		this.w = guideWidth;
@@ -120,8 +120,12 @@ public final class BrewingGuide {
 		}
 	}
 
+	public static boolean enabled() {
+		return Config.get().brewingGuide;
+	}
+
 	public boolean isOverButton(double mx, double my) {
-		return mx >= this.buttonX && mx < this.buttonX + BUTTON && my >= this.buttonY && my < this.buttonY + BUTTON;
+		return enabled() && mx >= this.buttonX && mx < this.buttonX + BUTTON && my >= this.buttonY && my < this.buttonY + BUTTON;
 	}
 
 	public boolean isOverClose(double mx, double my) {
@@ -420,6 +424,9 @@ public final class BrewingGuide {
 	public void render(GuiGraphicsExtractor g, Font font, int accent) {
 		int mx = g.mouseX();
 		int my = g.mouseY();
+		if (!enabled()) {
+			return;
+		}
 		this.renderButton(g, accent, mx, my);
 		if (!this.visible) {
 			return;

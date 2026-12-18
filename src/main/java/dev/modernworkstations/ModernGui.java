@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
@@ -47,11 +48,37 @@ public final class ModernGui {
 	public static final int BREWING_ACCENT = 0x6FD3FF;
 	private static final int SHADOW = 0x000000;
 	private static final int EDGE = 0xFF0B0D11;
-	private static final int BODY_TOP = 0x2A303A;
-	private static final int BODY_BOTTOM = 0x1D2128;
-	private static final int TRAY = 0xFF20252D;
+	// theme colours come from the settings (Config.Theme); these read them each frame
+	private static int panelAlpha() {
+		return Math.round(Config.get().opacity * 2.55F);
+	}
+
+	private static int bodyTop() {
+		return (panelAlpha() << 24) | Config.get().theme.top;
+	}
+
+	private static int bodyBottom() {
+		return (panelAlpha() << 24) | Config.get().theme.bottom;
+	}
+
+	private static int tray() {
+		return (panelAlpha() << 24) | Config.get().theme.tray;
+	}
+
+	private static int wellColor() {
+		return 0xFF000000 | Config.get().theme.well;
+	}
+
+	/** The accent to use: the screen's own, or the single colour chosen in the settings. */
+	public static int accent(int stationAccent) {
+		Config.Accent accent = Config.get().accent;
+		return accent == Config.Accent.PER_SCREEN ? stationAccent : accent.rgb;
+	}
+
+	private static float pulse(double speed, float base, float amount) {
+		return Config.get().pulsingResults ? base + amount * (float) Math.sin(seconds() * speed) : base;
+	}
 	private static final int TRAY_EDGE = 0xFF333A47;
-	private static final int WELL = 0xFF101217;
 	private static final int WELL_EDGE = 0xFF07080B;
 	private static final int WELL_LIGHT = 0xFF465063;
 	private static final int DECOR = 0xFF3A4250;
@@ -75,11 +102,23 @@ public final class ModernGui {
 		ShulkerBoxScreen.class,
 		HopperScreen.class,
 		DispenserScreen.class,
-		CrafterScreen.class
+		CrafterScreen.class,
+		CreativeModeInventoryScreen.class
 	);
 
 	public static boolean isStyled(Object screen) {
-		return screen != null && STYLED.contains(screen.getClass());
+		if (screen == null || !STYLED.contains(screen.getClass())) {
+			return false;
+		}
+		Config config = Config.get();
+		if (screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen) {
+			return config.inventory;
+		}
+		if (screen instanceof ContainerScreen || screen instanceof ShulkerBoxScreen || screen instanceof HopperScreen
+			|| screen instanceof DispenserScreen || screen instanceof CrafterScreen) {
+			return config.storage;
+		}
+		return config.workstations;
 	}
 
 	public static boolean isCurrentScreenStyled() {
@@ -106,7 +145,10 @@ public final class ModernGui {
 		SHULKER("shulker_box", 0xB58BD9),
 		HOPPER("hopper", 0x9AA6B8),
 		DISPENSER("dispenser", 0xA9B4C4),
-		CRAFTER("crafter", 0xE06B5C);
+		CRAFTER("crafter", 0xE06B5C),
+		CREATIVE_ITEMS("creative_inventory/tab_items", 0x5CC8FF),
+		CREATIVE_SEARCH("creative_inventory/tab_item_search", 0x5CC8FF),
+		CREATIVE_INVENTORY("creative_inventory/tab_inventory", 0x5CC8FF);
 
 		final Identifier texture;
 		final int accent;
@@ -135,6 +177,9 @@ public final class ModernGui {
 	private static final Map<SlotWidget, float[]> HOVER = new WeakHashMap<>();
 
 	private static float ease(AbstractContainerMenu menu, int channel, float target, boolean snapDown) {
+		if (!Config.get().smoothProgress) {
+			return target;
+		}
 		float[] values = SMOOTH.computeIfAbsent(menu, m -> new float[] {Float.NaN, Float.NaN, Float.NaN, Float.NaN});
 		long[] times = SMOOTH_TIME.computeIfAbsent(menu, m -> new long[4]);
 		long now = Util.getMillis();
@@ -175,7 +220,7 @@ public final class ModernGui {
 			return true;
 		}
 		AbstractContainerMenu menu = access.getMenu();
-		int accent = station.accent;
+		int accent = accent(station.accent);
 
 		drawFrame(g, x, y, w, h, accent);
 		drawInventoryTray(g, x, y, w, menu);
@@ -191,11 +236,11 @@ public final class ModernGui {
 		Paint.roundRect2(g, x - 2, y - 1, w + 4, h + 4, Paint.argb(60, SHADOW));
 		// edge + body
 		Paint.roundRect2(g, x - 1, y - 1, w + 2, h + 2, EDGE);
-		g.fillGradient(x, y + 2, x + w, y + h - 2, 0xFF000000 | BODY_TOP, 0xFF000000 | BODY_BOTTOM);
-		g.fill(x + 2, y, x + w - 2, y + 1, 0xFF000000 | BODY_TOP);
-		g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF000000 | BODY_TOP);
-		g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF000000 | BODY_BOTTOM);
-		g.fill(x + 2, y + h - 1, x + w - 2, y + h, 0xFF000000 | BODY_BOTTOM);
+		g.fillGradient(x, y + 2, x + w, y + h - 2, bodyTop(), bodyBottom());
+		g.fill(x + 2, y, x + w - 2, y + 1, bodyTop());
+		g.fill(x + 1, y + 1, x + w - 1, y + 2, bodyTop());
+		g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, bodyBottom());
+		g.fill(x + 2, y + h - 1, x + w - 2, y + h, bodyBottom());
 		// inner top highlight
 		g.fill(x + 2, y + 1, x + w - 2, y + 2, Paint.argb(28, 0xFFFFFF));
 		// animated accent strip along the top edge
@@ -203,7 +248,7 @@ public final class ModernGui {
 		int stripW = w - 8;
 		Paint.hGradient(g, x + 4, y, stripW, 1, Paint.withAlpha(accent, 0.15F), Paint.withAlpha(accent, 0.15F));
 		int glowX = x + 4 + (int) (((t * 0.25) % 1.0) * (stripW + 40)) - 20;
-		for (int i = -20; i < 20; i++) {
+		for (int i = Config.get().accentSweep ? -20 : 20; i < 20; i++) {
 			int px = glowX + i;
 			if (px >= x + 4 && px < x + 4 + stripW) {
 				float a = 0.85F * (1.0F - Math.abs(i) / 20.0F);
@@ -211,6 +256,9 @@ public final class ModernGui {
 			}
 		}
 		g.fill(x + 4, y + 1, x + w - 4, y + 2, Paint.withAlpha(accent, 0.10F));
+		if (!Config.get().accentSweep) {
+			g.fill(x + 4, y, x + w - 4, y + 1, Paint.withAlpha(accent, 0.55F));
+		}
 	}
 
 	private static void drawInventoryTray(GuiGraphicsExtractor g, int x, int y, int w, AbstractContainerMenu menu) {
@@ -219,10 +267,13 @@ public final class ModernGui {
 		int otherBottom = Integer.MIN_VALUE;
 		for (Slot slot : menu.slots) {
 			Slot.Section section = slot.getSection();
+			if (slot.x < 0 || slot.y < 0 || slot.x > 400 || slot.y > 400) {
+				continue;
+			}
 			if (section == Slot.Section.INVENTORY || section == Slot.Section.HOTBAR) {
 				minY = Math.min(minY, slot.y);
 				maxY = Math.max(maxY, slot.y);
-			} else {
+			} else if (section != Slot.Section.DESTROY_ITEM) {
 				otherBottom = Math.max(otherBottom, slot.y + 17);
 			}
 		}
@@ -233,7 +284,7 @@ public final class ModernGui {
 		int topRel = Math.min(minY - 3, Math.max(minY - 14, otherBottom + 1));
 		int top = y + topRel;
 		int bottom = y + maxY + 20;
-		Paint.roundRect(g, x + 4, top, w - 8, bottom - top, TRAY);
+		Paint.roundRect(g, x + 4, top, w - 8, bottom - top, tray());
 		Paint.roundOutline(g, x + 4, top, w - 8, bottom - top, TRAY_EDGE);
 		g.fill(x + 5, bottom - 1, x + w - 5, bottom, Paint.argb(30, 0xFFFFFF));
 	}
@@ -243,7 +294,7 @@ public final class ModernGui {
 	/** An inset well, the base look of every slot. */
 	public static void well(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		Paint.roundRect(g, x, y, w, h, WELL_EDGE);
-		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, WELL);
+		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, wellColor());
 		g.fill(x + 1, y + 1, x + w - 1, y + 2, Paint.argb(90, 0x000000));
 		g.fill(x + 1, y + h - 1, x + w - 1, y + h, WELL_LIGHT);
 		g.fill(x + w - 1, y + 2, x + w, y + h - 1, Paint.argb(150, 0x465063));
@@ -252,8 +303,7 @@ public final class ModernGui {
 
 	/** A larger, accent-rimmed well used for result slots. */
 	private static void bigWell(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) {
-		double t = seconds();
-		float pulse = 0.35F + 0.15F * (float) Math.sin(t * 2.2);
+		float pulse = pulse(2.2, 0.35F, 0.15F);
 		Paint.roundRect(g, x - 1, y - 1, w + 2, h + 2, Paint.withAlpha(accent, pulse * 0.35F));
 		well(g, x, y, w, h);
 		Paint.roundOutline(g, x, y, w, h, Paint.withAlpha(accent, pulse));
@@ -288,6 +338,14 @@ public final class ModernGui {
 		for (Slot slot : menu.slots) {
 			int sx = slot.x - 1;
 			int sy = slot.y - 1;
+			if (sx < 0 || sy < 0 || sx > 400 || sy > 400) {
+				// creative mode parks unused slots far off-screen
+				continue;
+			}
+			if (slot.getSection() == Slot.Section.DESTROY_ITEM) {
+				trashWell(g, x + sx, y + sy);
+				continue;
+			}
 			boolean insideBig = false;
 			for (int[] b : bigs) {
 				if (sx >= b[0] && sy >= b[1] && sx + 18 <= b[0] + b[2] && sy + 18 <= b[1] + b[3]) {
@@ -307,9 +365,20 @@ public final class ModernGui {
 		}
 	}
 
+	/** The creative inventory's "destroy item" slot: a red well with an X. */
+	private static void trashWell(GuiGraphicsExtractor g, int x, int y) {
+		Paint.roundRect(g, x, y, 18, 18, WELL_EDGE);
+		g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF2A1418);
+		Paint.roundOutline(g, x, y, 18, 18, 0xFF7A2E36);
+		for (int i = 0; i < 8; i++) {
+			g.fill(x + 5 + i, y + 5 + i, x + 6 + i, y + 6 + i, 0xFFE0606A);
+			g.fill(x + 12 - i, y + 5 + i, x + 13 - i, y + 6 + i, 0xFFE0606A);
+		}
+	}
+
 	private static void bigWellSmall(GuiGraphicsExtractor g, int x, int y, int accent) {
 		well(g, x, y, 18, 18);
-		float pulse = 0.35F + 0.15F * (float) Math.sin(seconds() * 2.2);
+		float pulse = pulse(2.2, 0.35F, 0.15F);
 		Paint.roundOutline(g, x, y, 18, 18, Paint.withAlpha(accent, pulse));
 	}
 
@@ -374,6 +443,15 @@ public final class ModernGui {
 			case CRAFTER -> Paint.roundOutline(g, x + 23, y + 14, 58, 58, Paint.argb(40, 0xFFFFFF));
 			case DISPENSER -> Paint.roundOutline(g, x + 59, y + 14, 58, 58, Paint.argb(40, 0xFFFFFF));
 			case CHEST, SHULKER, HOPPER -> {
+			}
+			case CREATIVE_ITEMS -> area(g, x + 174, y + 17, 14, 112);
+			case CREATIVE_SEARCH -> {
+				area(g, x + 174, y + 17, 14, 112);
+				area(g, x + 80, y + 4, 90, 12);
+			}
+			case CREATIVE_INVENTORY -> {
+				area(g, x + 72, y + 5, 34, 45);
+				g.fillGradient(x + 73, y + 6, x + 105, y + 49, Paint.withAlpha(accent, 0.10F), Paint.argb(0, 0));
 			}
 		}
 	}
@@ -510,24 +588,34 @@ public final class ModernGui {
 			state[1] = now;
 		}
 		float a = state[0];
-		if (a < 0.01F) {
+		Config.Highlight style = Config.get().highlight;
+		if (a < 0.01F || style == Config.Highlight.OFF) {
 			return;
 		}
 		int accent = accentForCurrentScreen();
 		int x = widget.getX();
 		int y = widget.getY();
 		if (backPass) {
+			if (style == Config.Highlight.OUTLINE) {
+				return;
+			}
 			g.fill(x + 1, y + 1, x + 17, y + 17, Paint.withAlpha(accent, 0.22F * a));
 			g.fill(x + 1, y + 1, x + 17, y + 9, Paint.withAlpha(0xFFFFFF, 0.06F * a));
 		} else {
-			float pulse = 0.85F + 0.15F * (float) Math.sin(seconds() * 5.0);
+			float pulse = pulse(5.0, 0.85F, 0.15F);
 			Paint.roundOutline(g, x, y, 18, 18, Paint.withAlpha(Paint.lighten(accent, 0.25F), 0.95F * a * pulse));
-			Paint.roundOutline(g, x - 1, y - 1, 20, 20, Paint.withAlpha(accent, 0.30F * a));
-			g.fill(x + 1, y + 1, x + 17, y + 2, Paint.withAlpha(0xFFFFFF, 0.25F * a));
+			if (style == Config.Highlight.GLOW) {
+				Paint.roundOutline(g, x - 1, y - 1, 20, 20, Paint.withAlpha(accent, 0.30F * a));
+				g.fill(x + 1, y + 1, x + 17, y + 2, Paint.withAlpha(0xFFFFFF, 0.25F * a));
+			}
 		}
 	}
 
-	private static int accentForCurrentScreen() {
+	public static int accentForCurrentScreen() {
+		return accent(stationAccentForCurrentScreen());
+	}
+
+	private static int stationAccentForCurrentScreen() {
 		Object screen = Minecraft.getInstance().gui.screen();
 		if (screen instanceof CraftingScreen) return Station.CRAFTING.accent;
 		if (screen instanceof BlastFurnaceScreen) return Station.BLAST_FURNACE.accent;
@@ -542,11 +630,12 @@ public final class ModernGui {
 		if (screen instanceof EnchantmentScreen) return Station.ENCHANTING.accent;
 		if (screen instanceof BrewingStandScreen) return Station.BREWING.accent;
 		if (screen instanceof InventoryScreen) return Station.INVENTORY.accent;
+		if (screen instanceof CreativeModeInventoryScreen) return Station.CREATIVE_ITEMS.accent;
 		if (screen instanceof ShulkerBoxScreen) return Station.SHULKER.accent;
 		if (screen instanceof ContainerScreen) return Station.CHEST.accent;
 		if (screen instanceof HopperScreen) return Station.HOPPER.accent;
 		if (screen instanceof CrafterScreen) return Station.CRAFTER.accent;
 		if (screen instanceof DispenserScreen) return Station.DISPENSER.accent;
-		return 0xFFFFFF;
+		return Station.INVENTORY.accent;
 	}
 }

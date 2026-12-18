@@ -19,3 +19,6 @@
   In client gametests a real left click is `pressMouse(1)`.
 - The visual test (`src/gametest`) also asserts the brewing guide works: manual slot placement, search typing, click-to-fill,
   close/reopen. Run it after GUI changes.
+- Settings live in `Config` (config/modern_workstations.json) and are edited in `SettingsScreen` (key K via `Keys`/`OptionsMixin`).
+  Every visual feature must respect its toggle. Sprite art is in the `modern_workstations` namespace and swapped in by
+  `SpriteSwap` + `GuiSpriteMixin`; never override `minecraft:` assets directly. Regenerate art with `python3 tools/generate_sprites.py`.
