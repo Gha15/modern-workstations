@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "modern_workstations",
+	"version": "${version}",
+	"name": "Modern Workstations",
+	"description": "A clean, modern, animated restyle of the crafting table, furnaces, anvil, smithing table, grindstone, stonecutter, loom, cartography table, enchanting table and brewing stand screens. Client-side only: purely visual, works on vanilla servers.",
+	"authors": ["Modern Workstations contributors"],
+	"license": "MIT",
+	"icon": "assets/modern_workstations/icon.png",
+	"environment": "client",
+	"mixins": [
+		{ "config": "modern_workstations.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25"
+	},
+	"suggests": {
+		"fabric-api": "*"
+	}
+}

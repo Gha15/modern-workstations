@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "dev.modernworkstations.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"PanelBackgroundMixin",
+		"ProgressSpriteMixin",
+		"SlotHighlightMixin",
+		"ContainerLabelMixin",
+		"ContainerScreenAccessor",
+		"BrewingGuideMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
