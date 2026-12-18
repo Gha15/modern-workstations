@@ -2,9 +2,12 @@
 
 A client-side Fabric mod for **Minecraft 26.4** that gives the workstation screens a clean, dark, modern look:
 crafting table, furnace, blast furnace, smoker, anvil, smithing table, grindstone, stonecutter, loom,
-cartography table, enchanting table and brewing stand.
+cartography table, enchanting table and brewing stand, plus your inventory, chests (single, double, barrels,
+ender chests), shulker boxes, hoppers, dispensers, droppers, the crafter and the recipe book.
 
 ![Preview](docs/preview.png)
+
+![More screens](docs/more-screens.png)
 
 ![Brewing guide](docs/brewing-guide.png)
 
@@ -13,7 +16,11 @@ cartography table, enchanting table and brewing stand.
 - Animated hover highlight on slots (fades in and out, follows keyboard focus too)
 - Smooth progress: furnace flame and arrow, brewing fuel, progress and bubbles are eased between server ticks, with a moving sheen
 - **Potion recipe guide** beside the brewing stand (toggle with the book button on the stand):
+  - **search bar**: find recipes by potion or ingredient name
+  - **click a recipe** to move its bottles and ingredient from your inventory into the stand
   - follows what's in the stand: recipes for the bottles you put in, recipes using the ingredient you put in, or all potions
+  - useful recipes come first; the many "Mundane"/"Thick" dead ends are listed last
+  - close it with the × on the guide, reopen it with the book button on the stand
   - recipes you can brew right now (bottle and ingredient on hand) are highlighted and listed first
   - hover any icon for the full item tooltip; scroll with the mouse wheel; **+** marks longer-lasting and **II** stronger versions
   - singleplayer reads the world's real recipes (datapacks included); on servers it uses the game's built-in vanilla recipes, minus any the server doesn't allow
@@ -40,7 +47,7 @@ Purely visual and client-side. It works on vanilla servers and doesn't change ga
 ## Install
 
 1. Install Fabric Loader 0.20.1+ for Minecraft 26.4 using the installer from fabricmc.net.
-2. Put `modern-workstations-1.1.0.jar` into your `.minecraft/mods` folder.
+2. Put `modern-workstations-1.2.0.jar` into your `.minecraft/mods` folder.
 3. Start the game with the Fabric profile.
 
 ## Build

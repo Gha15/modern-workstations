@@ -15,3 +15,7 @@
 - `./gradlew runClientGameTest` screenshots every restyled screen (needs a display; in headless Linux use Xvfb with
   `-Drenderpearl.vulkan.allowcpudevice=true` and Mesa lavapipe).
 - Bump `version` in `gradle.properties` for each release.
+- Mouse buttons in 26.x follow SDL: left = 1, right = 3. Use `MouseButtonEvent.isLeftMouse()`, never `button() == 0`.
+  In client gametests a real left click is `pressMouse(1)`.
+- The visual test (`src/gametest`) also asserts the brewing guide works: manual slot placement, search typing, click-to-fill,
+  close/reopen. Run it after GUI changes.

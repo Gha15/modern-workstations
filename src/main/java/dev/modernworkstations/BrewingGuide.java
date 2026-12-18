@@ -48,7 +48,8 @@ public final class BrewingGuide {
 	public static final int GAP = 4;
 	public static final int MAX_WIDTH = 176;
 	public static final int MIN_WIDTH = 104;
-	private static final int HEADER = 28;
+	private static final int HEADER = 44;
+	private static final int CLOSE = 10;
 	private static final int ROW_H = 20;
 	private static final int BUTTON = 12;
 
@@ -56,6 +57,7 @@ public final class BrewingGuide {
 	}
 
 	private enum Mode {
+		SEARCH("modern_workstations.guide.mode.search"),
 		BOTTLES("modern_workstations.guide.mode.bottles"),
 		INGREDIENT("modern_workstations.guide.mode.ingredient"),
 		ALL("modern_workstations.guide.mode.all");
@@ -71,6 +73,12 @@ public final class BrewingGuide {
 	private static @Nullable Object cacheKey;
 
 	private final BrewingStandMenu menu;
+	/** The search box; created and owned by the screen so it gets keyboard focus normally. */
+	public net.minecraft.client.gui.components.EditBox search;
+	private List<Entry> lastRows = List.of();
+	private int lastListTop;
+	private int lastVisibleRows;
+	private int lastRowW;
 	private int x;
 	private int y;
 	private int w;
@@ -100,10 +108,96 @@ public final class BrewingGuide {
 		this.h = imageHeight;
 		this.buttonX = leftPos + imageWidth - BUTTON - 4;
 		this.buttonY = topPos + 4;
+		if (this.search != null) {
+			this.search.setX(this.x + 6);
+			this.search.setY(this.y + 17);
+			this.search.setWidth(this.w - 12);
+			this.search.setVisible(this.visible);
+			this.search.active = this.visible;
+			if (!this.visible) {
+				this.search.setFocused(false);
+			}
+		}
 	}
 
 	public boolean isOverButton(double mx, double my) {
 		return mx >= this.buttonX && mx < this.buttonX + BUTTON && my >= this.buttonY && my < this.buttonY + BUTTON;
+	}
+
+	public boolean isOverClose(double mx, double my) {
+		int cx = this.x + this.w - CLOSE - 4;
+		int cy = this.y + 4;
+		return this.visible && mx >= cx && mx < cx + CLOSE && my >= cy && my < cy + CLOSE;
+	}
+
+	public boolean isOverSearch(double mx, double my) {
+		return this.visible && this.search != null && this.search.isMouseOver(mx, my);
+	}
+
+	/** Index into the last drawn rows under the mouse, or -1. */
+	private int rowAt(double mx, double my) {
+		int rx = this.x + 5;
+		if (!this.visible || mx < rx || mx >= rx + this.lastRowW || my < this.lastListTop) {
+			return -1;
+		}
+		int i = (int) ((my - this.lastListTop) / ROW_H);
+		int index = i + this.scroll;
+		return i < this.lastVisibleRows && index < this.lastRows.size() ? index : -1;
+	}
+
+	/**
+	 * Clicking a recipe moves what it needs from your inventory into the stand, the same way
+	 * shift-clicking does: matching bottles into empty bottle slots, and the reagent into the
+	 * ingredient slot if that is empty or already holds it. Nothing is moved that isn't yours.
+	 */
+	public boolean clickRow(double mx, double my) {
+		int index = this.rowAt(mx, my);
+		if (index < 0) {
+			return false;
+		}
+		Entry e = this.lastRows.get(index);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.gameMode == null || mc.player == null || !this.menu.getCarried().isEmpty()) {
+			return true;
+		}
+		int id = this.menu.containerId;
+		int emptyBottles = 0;
+		for (int i = 0; i < 3; i++) {
+			if (!this.menu.getSlot(i).hasItem()) {
+				emptyBottles++;
+			}
+		}
+		for (Slot slot : this.menu.slots) {
+			if (emptyBottles <= 0) {
+				break;
+			}
+			if (isPlayerSlot(slot) && slot.hasItem() && e.recipe.getInput().test(slot.getItem())) {
+				mc.gameMode.handleContainerInput(id, slot.index, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+				emptyBottles--;
+			}
+		}
+		Slot ingredient = this.menu.getSlot(3);
+		boolean slotFree = !ingredient.hasItem() || e.recipe.getReagent().test(ingredient.getItem());
+		if (slotFree && !ingredient.hasItem()) {
+			for (Slot slot : this.menu.slots) {
+				if (isPlayerSlot(slot) && slot.hasItem() && e.recipe.getReagent().test(slot.getItem())) {
+					// pick up the stack, drop it in the ingredient slot, put any rest back
+					mc.gameMode.handleContainerInput(id, slot.index, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+					mc.gameMode.handleContainerInput(id, ingredient.index, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+					if (!this.menu.getCarried().isEmpty()) {
+						mc.gameMode.handleContainerInput(id, slot.index, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+					}
+					break;
+				}
+			}
+		}
+		mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
+		return true;
+	}
+
+	private static boolean isPlayerSlot(Slot slot) {
+		Slot.Section section = slot.getSection();
+		return section == Slot.Section.INVENTORY || section == Slot.Section.HOTBAR;
 	}
 
 	public boolean isOverGuide(double mx, double my) {
@@ -111,7 +205,11 @@ public final class BrewingGuide {
 	}
 
 	public boolean scroll(double scrollY) {
-		this.scroll -= (int) Math.signum(scrollY);
+		if (scrollY == Double.MAX_VALUE) {
+			this.scroll = 0;
+		} else {
+			this.scroll -= (int) Math.signum(scrollY);
+		}
 		return true;
 	}
 
@@ -171,8 +269,27 @@ public final class BrewingGuide {
 			}
 			out.add(new Entry(recipe, input, reagentStacks, output, input.is(Items.POTION), badge(output)));
 		}
-		out.sort(Comparator.comparing((Entry e) -> e.output.getHoverName().getString()).thenComparing(e -> e.reagents.getFirst().getHoverName().getString()));
+		// Awkward first, real effect potions next, and the many "Mundane"/"Thick" dead ends last
+		out.sort(Comparator.comparingInt((Entry e) -> rank(e.output))
+			.thenComparing(e -> e.output.getHoverName().getString())
+			.thenComparing(e -> e.reagents.getFirst().getHoverName().getString()));
 		return List.copyOf(out);
+	}
+
+	private static int rank(ItemStack stack) {
+		String path = potionId(stack);
+		if (path.equals("awkward")) {
+			return 0;
+		}
+		return path.equals("mundane") || path.equals("thick") || path.equals("water") ? 2 : 1;
+	}
+
+	private static String potionId(ItemStack stack) {
+		PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+		if (contents == null) {
+			return "";
+		}
+		return contents.potion().flatMap(Holder::unwrapKey).map(key -> key.identifier().getPath()).orElse("");
 	}
 
 	/** "+" for longer-lasting and "II" for stronger potions, since vanilla gives them the same name. */
@@ -226,7 +343,15 @@ public final class BrewingGuide {
 
 		Mode mode;
 		List<Entry> rows = new ArrayList<>();
-		if (!bottles.isEmpty()) {
+		String query = this.search == null ? "" : this.search.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+		if (!query.isEmpty()) {
+			mode = Mode.SEARCH;
+			for (Entry e : entries()) {
+				if (matches(e, query)) {
+					rows.add(e);
+				}
+			}
+		} else if (!bottles.isEmpty()) {
 			mode = Mode.BOTTLES;
 			for (Entry e : entries()) {
 				if (anyMatch(e.recipe.getInput(), bottles)) {
@@ -268,6 +393,19 @@ public final class BrewingGuide {
 		return new View(mode, sorted, brewable);
 	}
 
+	private static boolean matches(Entry e, String query) {
+		if (e.output.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query)
+			|| e.input.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+			return true;
+		}
+		for (ItemStack reagent : e.reagents) {
+			if (reagent.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static boolean anyMatch(PotionIngredient ingredient, List<ItemStack> stacks) {
 		for (ItemStack stack : stacks) {
 			if (ingredient.test(stack)) {
@@ -291,19 +429,30 @@ public final class BrewingGuide {
 		ModernGui.drawFrame(g, this.x, this.y, this.w, this.h, accent);
 
 		g.text(font, Component.translatable("modern_workstations.guide.title"), this.x + 6, this.y + 6, ModernGui.LABEL, false);
-		String count = String.valueOf(view.rows.size());
-		g.text(font, count, this.x + this.w - 6 - font.width(count), this.y + 6, 0xFF7D8796, false);
-		Component modeText = view.mode == Mode.INGREDIENT
-			? Component.translatable(view.mode.key, this.menu.getSlot(3).getItem().getHoverName())
-			: Component.translatable(view.mode.key);
-		String modeString = ellipsize(font, modeText.getString(), this.w - 12);
-		g.text(font, modeString, this.x + 6, this.y + 16, 0xFF8E9AAB, false);
+		this.renderClose(g, font, accent, mx, my);
 
 		int listTop = this.y + HEADER;
 		int listH = this.h - HEADER - 5;
 		int visibleRows = Math.max(1, listH / ROW_H);
 		int maxScroll = Math.max(0, view.rows.size() - visibleRows);
 		this.scroll = Math.clamp(this.scroll, 0, maxScroll);
+		this.lastRows = view.rows;
+		this.lastListTop = listTop;
+		this.lastVisibleRows = visibleRows;
+		this.lastRowW = this.w - 10 - (maxScroll > 0 ? 4 : 0);
+
+		String count = String.valueOf(view.rows.size());
+		g.text(font, count, this.x + this.w - 6 - font.width(count), this.y + 32, 0xFF7D8796, false);
+		Component modeText;
+		if (this.rowAt(mx, my) >= 0) {
+			modeText = Component.translatable("modern_workstations.guide.click");
+		} else if (view.mode == Mode.INGREDIENT) {
+			modeText = Component.translatable(view.mode.key, this.menu.getSlot(3).getItem().getHoverName());
+		} else {
+			modeText = Component.translatable(view.mode.key);
+		}
+		String modeString = ellipsize(font, modeText.getString(), this.w - 16 - font.width(count));
+		g.text(font, modeString, this.x + 6, this.y + 32, 0xFF8E9AAB, false);
 
 		if (view.rows.isEmpty()) {
 			String none = Component.translatable("modern_workstations.guide.none").getString();
@@ -367,6 +516,21 @@ public final class BrewingGuide {
 			int thumbH = Math.max(8, trackH * visibleRows / view.rows.size());
 			int thumbY = listTop + (trackH - thumbH) * this.scroll / maxScroll;
 			Paint.roundRect(g, trackX, thumbY, 3, thumbH, Paint.withAlpha(accent, 0.8F));
+		}
+	}
+
+	private void renderClose(GuiGraphicsExtractor g, Font font, int accent, int mx, int my) {
+		int cx = this.x + this.w - CLOSE - 4;
+		int cy = this.y + 4;
+		boolean hovered = this.isOverClose(mx, my);
+		Paint.roundRect(g, cx, cy, CLOSE, CLOSE, hovered ? Paint.withAlpha(accent, 0.35F) : Paint.argb(70, 0x000000));
+		int c = hovered ? 0xFFFFFFFF : 0xFF9AA6B8;
+		for (int i = 0; i < 6; i++) {
+			g.fill(cx + 2 + i, cy + 2 + i, cx + 3 + i, cy + 3 + i, c);
+			g.fill(cx + 7 - i, cy + 2 + i, cx + 8 - i, cy + 3 + i, c);
+		}
+		if (hovered) {
+			g.setTooltipForNextFrame(font, Component.translatable("modern_workstations.guide.hide"), mx, my);
 		}
 	}
 

@@ -8,7 +8,8 @@
 		"SlotHighlightMixin",
 		"ContainerLabelMixin",
 		"ContainerScreenAccessor",
-		"BrewingGuideMixin"
+		"BrewingGuideMixin",
+		"RecipeBookMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

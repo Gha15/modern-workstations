@@ -26,6 +26,12 @@ public class ScreenshotTest implements FabricClientGameTest {
 		{"loom", "loom"},
 		{"cartography_table", "cartography_table"},
 		{"enchanting_table", "enchanting_table"},
+		{"chest", "chest", "item replace block P container.0 with oak_log 32", "item replace block P container.13 with diamond 3"},
+		{"double_chest", "chest[type=left]", "setblock P2 chest[type=right]", "item replace block P container.4 with emerald 7"},
+		{"shulker_box", "purple_shulker_box", "item replace block P container.2 with ender_pearl 16"},
+		{"hopper", "hopper", "item replace block P container.1 with iron_ingot 5"},
+		{"dispenser", "dispenser", "item replace block P container.4 with arrow 64"},
+		{"crafter", "crafter", "item replace block P container.0 with oak_planks 1"},
 		{"brewing_stand", "brewing_stand",
 			"item replace block P container.0 with potion[potion_contents={potion:\"minecraft:water\"}]",
 			"item replace block P container.1 with potion[potion_contents={potion:\"minecraft:water\"}]",
@@ -61,7 +67,8 @@ public class ScreenshotTest implements FabricClientGameTest {
 				context.waitTicks(5);
 				world.getServer().runCommand("setblock " + p + " " + station[1]);
 				for (int c = 2; c < station.length; c++) {
-					world.getServer().runCommand(station[c].replace("P", p));
+					String p2 = (pos.getX() - 1) + " " + pos.getY() + " " + pos.getZ();
+					world.getServer().runCommand(station[c].replace("P2", p2).replace("P", p));
 				}
 				world.getServer().runOnServer(server -> {
 					ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
@@ -122,68 +129,183 @@ public class ScreenshotTest implements FabricClientGameTest {
 
 			// ---- brewing recipe guide ----
 			int builtin = context.computeOnClient(mc -> dev.modernworkstations.BrewingGuide.builtinRecipeCount());
-			System.out.println("[modern_workstations test] built-in vanilla brewing recipes read: " + builtin);
-			if (builtin < 100) {
-				throw new AssertionError("expected the built-in vanilla brewing recipes, got " + builtin);
-			}
+			log("built-in vanilla brewing recipes read: " + builtin);
+			check(builtin > 100, "built-in vanilla brewing recipes missing: " + builtin);
 
-			BlockPos stand = new BlockPos(40, 100, 2);
+			BlockPos stand = new BlockPos(60, 100, 2);
 			String sp = stand.getX() + " " + stand.getY() + " " + stand.getZ();
+			world.getServer().runCommand("clear @a");
 			world.getServer().runCommand("tp @a " + stand.getX() + " " + (stand.getY() + 1) + " " + (stand.getZ() + 2));
 			world.getServer().runCommand("fill " + (stand.getX() - 1) + " 99 1 " + (stand.getX() + 1) + " 99 5 stone");
 			context.waitTicks(5);
 			world.getServer().runCommand("setblock " + sp + " brewing_stand");
-			world.getServer().runCommand("give @a nether_wart 8");
 			world.getServer().runCommand("give @a potion[potion_contents={potion:\"minecraft:awkward\"}] 1");
-			world.getServer().runCommand("give @a sugar 4");
+			world.getServer().runCommand("give @a potion[potion_contents={potion:\"minecraft:awkward\"}] 1");
+			world.getServer().runCommand("give @a potion[potion_contents={potion:\"minecraft:water\"}] 1");
+			world.getServer().runCommand("give @a sugar 5");
+			world.getServer().runCommand("give @a nether_wart 8");
+			world.getServer().runCommand("give @a blaze_powder 4");
+			context.waitTicks(5);
 			openStand(context, world, stand);
-
-			// empty stand: "All potions", hover the second row to show its tooltip
-			int[] guide = context.computeOnClient(mc -> {
-				var accessor = (dev.modernworkstations.mixin.ContainerScreenAccessor) mc.gui.screen();
-				return new int[] {accessor.modernWorkstations$leftPos(), accessor.modernWorkstations$topPos()};
-			});
 			double scale = context.computeOnClient(mc -> mc.getWindow().getGuiScale());
-			int guideX = guide[0] + 176 + 4;
-			context.getInput().setCursorPos((guideX + 80) * scale, (guide[1] + 28 + 20 + 8) * scale);
+
+			// 1) placing by hand still works with the guide open: pick up the water bottle, put it in bottle slot 0
+			int[] water = slotPos(context, s -> s.getSection() == net.minecraft.world.inventory.Slot.Section.HOTBAR
+				&& s.getItem().getHoverName().getString().contains("Water"));
+			int[] bottle0 = slotPos(context, s -> s.index == 0);
+			log("water at " + water[0] + "," + water[1] + " bottle0 at " + bottle0[0] + "," + bottle0[1] + " scale " + scale);
+			click(context, scale, water[0], water[1]);
+			log("after pickup: carried=" + context.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().getCarried().toString())
+				+ " hovered=" + context.computeOnClient(mc -> String.valueOf(mc.mouseHandler.getScaledXPos(mc.getWindow())) + "," + mc.mouseHandler.getScaledYPos(mc.getWindow())));
+			click(context, scale, bottle0[0], bottle0[1]);
+			context.waitTicks(10);
+			log("after place: carried=" + context.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().getCarried().toString())
+				+ " slot0=" + context.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().getSlot(0).getItem().toString()));
+			boolean placed = context.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().getSlot(0).hasItem());
+			log("manual placement into bottle slot: " + placed);
+			check(placed, "could not place a bottle by hand with the guide open");
+			hover(context, scale, guideX(context) + 80, top(context) + 44 + 8);
+			context.takeScreenshot("mw_guide_bottles");
+			// take it back out (pick up, put back where it was) so the stand is empty again
+			click(context, scale, bottle0[0], bottle0[1]);
+			click(context, scale, water[0], water[1]);
+			context.waitTicks(10);
+
+			// 2) search: click the box, type, E must not close the screen
+			click(context, scale, guideX(context) + 20, top(context) + 22);
+			context.getInput().typeChars("swiftness");
+			// a real "e" key press: the key event (inventory key) plus the typed character
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.getInput().typeChars("e");
 			context.waitTicks(5);
-			context.takeScreenshot("mw_guide_all");
-
-			// scroll down a bit
-			context.getInput().scroll(-3);
+			boolean stillOpen = context.computeOnClient(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			String typed = context.computeOnClient(mc -> searchValue(mc));
+			log("search text='" + typed + "' screen still open after E: " + stillOpen);
+			check(stillOpen && typed.equals("swiftnesse"), "search box did not capture typing");
+			context.runOnClient(mc -> searchBox(mc).setValue("swift"));
+			hover(context, scale, guideX(context) + 80, top(context) + 44 + 8);
 			context.waitTicks(3);
-			context.takeScreenshot("mw_guide_scrolled");
+			context.takeScreenshot("mw_guide_search");
 
-			// ingredient only: recipes that use sugar
-			context.runOnClient(mc -> mc.player.closeContainer());
-			context.waitTicks(3);
-			world.getServer().runCommand("item replace block " + sp + " container.3 with sugar 1");
-			openStand(context, world, stand);
-			context.getInput().setCursorPos(5, 5);
-			context.waitTicks(5);
-			context.takeScreenshot("mw_guide_ingredient");
-
-			// toggle the guide off with its button: the stand re-centres
-			int[] pos = context.computeOnClient(mc -> {
-				var accessor = (dev.modernworkstations.mixin.ContainerScreenAccessor) mc.gui.screen();
-				return new int[] {accessor.modernWorkstations$leftPos(), accessor.modernWorkstations$topPos()};
+			// 3) click the first recipe (Awkward + Sugar -> Swiftness): fills bottles and ingredient
+			click(context, scale, guideX(context) + 80, top(context) + 44 + 8);
+			context.waitTicks(10);
+			int[] filled = context.computeOnClient(mc -> {
+				var menu = ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu();
+				int bottles = 0;
+				for (int b = 0; b < 3; b++) {
+					if (menu.getSlot(b).hasItem()) bottles++;
+				}
+				return new int[] {bottles, menu.getSlot(3).getItem().getCount()};
 			});
-			context.getInput().setCursorPos((pos[0] + 176 - 16 + 6) * scale, (pos[1] + 4 + 6) * scale);
-			context.waitTicks(2);
-			context.getInput().pressMouse(0);
-			context.waitTicks(5);
-			boolean closed = context.computeOnClient(mc -> !dev.modernworkstations.BrewingGuide.open);
-			int leftAfter = context.computeOnClient(mc -> ((dev.modernworkstations.mixin.ContainerScreenAccessor) mc.gui.screen()).modernWorkstations$leftPos());
-			int centred = context.computeOnClient(mc -> (mc.gui.screen().width - 176) / 2);
-			System.out.println("[modern_workstations test] toggle closed=" + closed + " leftPos=" + leftAfter + " centred=" + centred);
-			if (!closed || leftAfter != centred) {
-				throw new AssertionError("guide toggle did not close and re-centre the stand");
-			}
-			context.takeScreenshot("mw_guide_hidden");
-			context.getInput().pressMouse(0);
+			log("click-to-fill: bottles=" + filled[0] + " ingredient count=" + filled[1]);
+			check(filled[0] == 2 && filled[1] == 5, "click-to-fill did not move the bottles and sugar");
+			context.runOnClient(mc -> searchBox(mc).setValue(""));
+			context.getInput().setCursorPos(5, 5);
+			context.waitTicks(40);
+			context.takeScreenshot("mw_guide_filled");
+
+			// 4) close with the x button, reopen with the book button
+			click(context, scale, guideX(context) + guideW(context) - 14 + 5, top(context) + 4 + 5);
 			context.waitTicks(3);
+			boolean closed = context.computeOnClient(mc -> !dev.modernworkstations.BrewingGuide.open);
+			int leftAfter = context.computeOnClient(mc -> acc(mc).modernWorkstations$leftPos());
+			int centred = context.computeOnClient(mc -> (mc.gui.screen().width - 176) / 2);
+			log("close button: closed=" + closed + " leftPos=" + leftAfter + " centred=" + centred);
+			check(closed && leftAfter == centred, "close button did not hide the guide");
+			context.takeScreenshot("mw_guide_hidden");
+			int[] p0 = context.computeOnClient(mc -> new int[] {acc(mc).modernWorkstations$leftPos(), acc(mc).modernWorkstations$topPos()});
+			click(context, scale, p0[0] + 176 - 16 + 6, p0[1] + 4 + 6);
+			context.waitTicks(3);
+			check(context.computeOnClient(mc -> dev.modernworkstations.BrewingGuide.open), "book button did not reopen the guide");
+
+			// 5) E with nothing focused closes the screen as normal
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitTicks(5);
+			boolean closedScreen = context.computeOnClient(mc -> !(mc.gui.screen() instanceof AbstractContainerScreen<?>));
+			log("E closes the brewing stand: " + closedScreen);
+			check(closedScreen, "E did not close the brewing stand");
+
+			// ---- player inventory with the recipe book ----
+			world.getServer().runCommand("gamemode survival @a");
+			context.waitTicks(10);
+			context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_inventory");
+			int[] book = context.computeOnClient(mc -> new int[] {acc(mc).modernWorkstations$leftPos() + 104 + 10, mc.gui.screen().height / 2 - 22 + 9});
+			click(context, scale, book[0], book[1]);
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_inventory_recipe_book");
 			context.runOnClient(mc -> mc.player.closeContainer());
+			context.waitTicks(3);
 		}
+	}
+
+	// ---- helpers ----
+
+	private static void log(String message) {
+		System.out.println("[modern_workstations test] " + message);
+	}
+
+	private static void check(boolean ok, String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+	}
+
+	private static dev.modernworkstations.mixin.ContainerScreenAccessor acc(net.minecraft.client.Minecraft mc) {
+		return (dev.modernworkstations.mixin.ContainerScreenAccessor) mc.gui.screen();
+	}
+
+	private static int top(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> acc(mc).modernWorkstations$topPos());
+	}
+
+	private static int guideX(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> acc(mc).modernWorkstations$leftPos() + 176 + 4);
+	}
+
+	private static int guideW(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> dev.modernworkstations.BrewingGuide.widthFor(mc.gui.screen().width, 176));
+	}
+
+	private static net.minecraft.client.gui.components.EditBox searchBox(net.minecraft.client.Minecraft mc) {
+		for (var child : mc.gui.screen().children()) {
+			if (child instanceof net.minecraft.client.gui.components.EditBox box) {
+				return box;
+			}
+		}
+		throw new AssertionError("no search box");
+	}
+
+	private static String searchValue(net.minecraft.client.Minecraft mc) {
+		return searchBox(mc).getValue();
+	}
+
+	/** Centre of the first slot matching the filter, in GUI coordinates. */
+	private static int[] slotPos(ClientGameTestContext context, java.util.function.Predicate<net.minecraft.world.inventory.Slot> filter) {
+		return context.computeOnClient(mc -> {
+			var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+			for (var slot : screen.getMenu().slots) {
+				if (filter.test(slot)) {
+					return new int[] {acc(mc).modernWorkstations$leftPos() + slot.x + 8, acc(mc).modernWorkstations$topPos() + slot.y + 8};
+				}
+			}
+			throw new AssertionError("slot not found");
+		});
+	}
+
+	private static void hover(ClientGameTestContext context, double scale, int x, int y) {
+		context.getInput().setCursorPos(x * scale, y * scale);
+		context.waitTicks(3);
+	}
+
+	private static void click(ClientGameTestContext context, double scale, int x, int y) {
+		hover(context, scale, x, y);
+		context.getInput().pressMouse(1);
+		context.waitTicks(3);
 	}
 
 	private static void openStand(ClientGameTestContext context, TestSingleplayerContext world, BlockPos pos) {

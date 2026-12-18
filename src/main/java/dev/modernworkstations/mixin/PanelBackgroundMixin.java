@@ -8,7 +8,13 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
@@ -32,7 +38,13 @@ import org.spongepowered.asm.mixin.injection.At;
 	LoomScreen.class,
 	CartographyTableScreen.class,
 	EnchantmentScreen.class,
-	BrewingStandScreen.class
+	BrewingStandScreen.class,
+	InventoryScreen.class,
+	ContainerScreen.class,
+	ShulkerBoxScreen.class,
+	HopperScreen.class,
+	DispenserScreen.class,
+	CrafterScreen.class
 })
 public abstract class PanelBackgroundMixin {
 	@WrapOperation(
@@ -61,7 +73,9 @@ public abstract class PanelBackgroundMixin {
 		ContainerScreenAccessor screen = (ContainerScreenAccessor) this;
 		int px = screen.modernWorkstations$leftPos();
 		int py = screen.modernWorkstations$topPos();
-		if (!ModernGui.drawPanel(this, graphics, texture, px, py, width, height)) {
+		int pw = screen.modernWorkstations$imageWidth();
+		int ph = screen.modernWorkstations$imageHeight();
+		if (!ModernGui.drawPanel(this, graphics, texture, px, py, pw, ph, v)) {
 			original.call(graphics, pipeline, texture, x, y, u, v, width, height, textureWidth, textureHeight);
 		}
 	}

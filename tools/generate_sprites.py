@@ -75,6 +75,60 @@ save(tile(108, 19, 0x6E667C, 0x5F586C, 0x3E3848), SPR, "enchanting_table/enchant
 save(tile(110, 16, 0x101318, 0x161A21, 0x5A6C8E), SPR, "anvil/text_field.png")
 save(tile(110, 16, 0x181B21, 0x1B1F26, 0x2A303A), SPR, "anvil/text_field_disabled.png")
 
+# recipe book: tabs, recipe slots and the recipe popup
+RB = os.path.join(ROOT, "minecraft/textures/gui/sprites/recipe_book")
+
+
+def tab(selected):
+    w, h = 35, 27
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    right = w if selected else 31
+    top, bottom = (0x2A303A, 0x252A33) if selected else (0x1E2229, 0x1A1E24)
+    for y in range(h):
+        c = mix(rgba(top), rgba(bottom), y / (h - 1))
+        for x in range(right):
+            px[x, y] = c
+    d = ImageDraw.Draw(im)
+    edge = rgba(0x0B0D11)
+    d.line([2, 0, right - 1, 0], fill=edge)
+    d.line([2, h - 1, right - 1, h - 1], fill=edge)
+    d.line([0, 2, 0, h - 3], fill=edge)
+    px[1, 1] = edge
+    px[1, h - 2] = edge
+    px[0, 0] = px[1, 0] = px[0, 1] = (0, 0, 0, 0)
+    px[0, h - 1] = px[1, h - 1] = px[0, h - 2] = (0, 0, 0, 0)
+    if not selected:
+        d.line([right - 1, 1, right - 1, h - 2], fill=edge)
+    d.line([2, 1, right - 2, 1], fill=rgba(0xFFFFFF, 28))
+    if selected:
+        d.line([1, 3, 1, h - 4], fill=rgba(0x5CC8FF, 200))
+    return im
+
+
+save(tab(False), RB, "tab.png")
+save(tab(True), RB, "tab_selected.png")
+
+
+def recipe_slot(fill, border, many):
+    im = tile(25, 25, fill, fill - 0x060606, border, highlight=0xFFFFFF)
+    if many:
+        d = ImageDraw.Draw(im)
+        d.line([3, 22, 21, 22], fill=rgba(border, 150))
+        d.line([21, 3, 21, 22], fill=rgba(border, 150))
+    return im
+
+
+save(recipe_slot(0x262B34, 0x4A5466, False), RB, "slot_craftable.png")
+save(recipe_slot(0x262B34, 0x4A5466, True), RB, "slot_many_craftable.png")
+save(recipe_slot(0x3A1E24, 0x9A3D45, False), RB, "slot_uncraftable.png")
+save(recipe_slot(0x3A1E24, 0x9A3D45, True), RB, "slot_many_uncraftable.png")
+
+overlay = tile(32, 32, 0x232831, 0x1C2027, 0x0B0D11, highlight=0xFFFFFF)
+save(overlay, RB, "overlay_recipe.png")
+with open(os.path.join(RB, "overlay_recipe.png.mcmeta"), "w") as f:
+    f.write('{"gui": {"scaling": {"type": "nine_slice", "width": 32, "height": 32, "border": 4}}}\n')
+
 # mod icon: dark rounded tile, 3x3 grid, arrow, accent rim
 S = 128
 icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))

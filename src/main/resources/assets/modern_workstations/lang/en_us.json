@@ -5,5 +5,8 @@
 	"modern_workstations.guide.mode.ingredient": "Using %s",
 	"modern_workstations.guide.none": "No recipes",
 	"modern_workstations.guide.show": "Show potion recipes",
-	"modern_workstations.guide.hide": "Hide potion recipes"
+	"modern_workstations.guide.hide": "Hide potion recipes",
+	"modern_workstations.guide.mode.search": "Search results",
+	"modern_workstations.guide.click": "Click to put it in the stand",
+	"modern_workstations.guide.search": "Search potions or items..."
 }

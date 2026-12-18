@@ -10,7 +10,13 @@ import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
@@ -63,7 +69,13 @@ public final class ModernGui {
 		LoomScreen.class,
 		CartographyTableScreen.class,
 		EnchantmentScreen.class,
-		BrewingStandScreen.class
+		BrewingStandScreen.class,
+		InventoryScreen.class,
+		ContainerScreen.class,
+		ShulkerBoxScreen.class,
+		HopperScreen.class,
+		DispenserScreen.class,
+		CrafterScreen.class
 	);
 
 	public static boolean isStyled(Object screen) {
@@ -88,7 +100,13 @@ public final class ModernGui {
 		LOOM("loom", 0xF28FB1),
 		CARTOGRAPHY("cartography_table", 0xE8C872),
 		ENCHANTING("enchanting_table", 0xC77DFF),
-		BREWING("brewing_stand", 0x6FD3FF);
+		BREWING("brewing_stand", 0x6FD3FF),
+		INVENTORY("inventory", 0x5CC8FF),
+		CHEST("generic_54", 0xD9A45B),
+		SHULKER("shulker_box", 0xB58BD9),
+		HOPPER("hopper", 0x9AA6B8),
+		DISPENSER("dispenser", 0xA9B4C4),
+		CRAFTER("crafter", 0xE06B5C);
 
 		final Identifier texture;
 		final int accent;
@@ -144,13 +162,17 @@ public final class ModernGui {
 	 * Called in place of the vanilla full-panel blit. Returns false if this texture is not one
 	 * this mod restyles, in which case the caller draws the original.
 	 */
-	public static boolean drawPanel(Object screen, GuiGraphicsExtractor g, Identifier texture, int x, int y, int w, int h) {
+	public static boolean drawPanel(Object screen, GuiGraphicsExtractor g, Identifier texture, int x, int y, int w, int h, float v) {
 		if (!isStyled(screen) || !(screen instanceof MenuAccess<?> access)) {
 			return false;
 		}
 		Station station = Station.byTexture(texture);
 		if (station == null) {
 			return false;
+		}
+		if (station == Station.CHEST && v != 0.0F) {
+			// chests draw their background in two blits; the first one already drew the whole panel
+			return true;
 		}
 		AbstractContainerMenu menu = access.getMenu();
 		int accent = station.accent;
@@ -194,17 +216,22 @@ public final class ModernGui {
 	private static void drawInventoryTray(GuiGraphicsExtractor g, int x, int y, int w, AbstractContainerMenu menu) {
 		int minY = Integer.MAX_VALUE;
 		int maxY = Integer.MIN_VALUE;
+		int otherBottom = Integer.MIN_VALUE;
 		for (Slot slot : menu.slots) {
 			Slot.Section section = slot.getSection();
 			if (section == Slot.Section.INVENTORY || section == Slot.Section.HOTBAR) {
 				minY = Math.min(minY, slot.y);
 				maxY = Math.max(maxY, slot.y);
+			} else {
+				otherBottom = Math.max(otherBottom, slot.y + 17);
 			}
 		}
 		if (minY == Integer.MAX_VALUE) {
 			return;
 		}
-		int top = y + minY - 14;
+		// room for the "Inventory" label, but never over the station's own slots (e.g. armour)
+		int topRel = Math.min(minY - 3, Math.max(minY - 14, otherBottom + 1));
+		int top = y + topRel;
 		int bottom = y + maxY + 20;
 		Paint.roundRect(g, x + 4, top, w - 8, bottom - top, TRAY);
 		Paint.roundOutline(g, x + 4, top, w - 8, bottom - top, TRAY_EDGE);
@@ -244,6 +271,7 @@ public final class ModernGui {
 	private static int[][] bigWells(Station s) {
 		return switch (s) {
 			case CRAFTING -> new int[][] {{119, 30, 26, 26}};
+			case CRAFTER -> new int[][] {{129, 30, 26, 26}};
 			case FURNACE, BLAST_FURNACE, SMOKER -> new int[][] {{111, 30, 26, 26}};
 			case STONECUTTER -> new int[][] {{138, 28, 26, 26}};
 			case LOOM -> new int[][] {{138, 52, 26, 26}};
@@ -337,6 +365,16 @@ public final class ModernGui {
 				area(g, x + 59, y + 13, 110, 59);
 			}
 			case BREWING -> drawBrewingApparatus(g, x, y);
+			case INVENTORY -> {
+				// dark stage for the player model, which vanilla draws on top
+				area(g, x + 25, y + 7, 51, 72);
+				g.fillGradient(x + 26, y + 8, x + 75, y + 78, Paint.withAlpha(accent, 0.10F), Paint.argb(0, 0));
+				Paint.arrow(g, x + 135, y + 29, 16, 13, arrowDim, Float.MAX_VALUE);
+			}
+			case CRAFTER -> Paint.roundOutline(g, x + 23, y + 14, 58, 58, Paint.argb(40, 0xFFFFFF));
+			case DISPENSER -> Paint.roundOutline(g, x + 59, y + 14, 58, 58, Paint.argb(40, 0xFFFFFF));
+			case CHEST, SHULKER, HOPPER -> {
+			}
 		}
 	}
 
@@ -437,6 +475,22 @@ public final class ModernGui {
 		}
 	}
 
+	// ---- recipe book -------------------------------------------------------------------
+
+	/** Replaces the recipe book's background (147 x 166). */
+	public static void drawRecipeBook(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		int accent = accentForCurrentScreen();
+		drawFrame(g, x, y, w, h, accent);
+		area(g, x + 7, y + 7, w - 14, h - 14);
+		// magnifier next to the search box
+		int mx = x + 10;
+		int my = y + 13;
+		Paint.roundOutline(g, mx, my, 7, 7, 0xFF9AA6B8);
+		g.fill(mx + 1, my + 1, mx + 6, my + 6, Paint.withAlpha(accent, 0.35F));
+		g.fill(mx + 6, my + 6, mx + 8, my + 8, 0xFF9AA6B8);
+		g.fill(mx + 7, my + 7, mx + 10, my + 10, 0xFF9AA6B8);
+	}
+
 	// ---- slot hover -----------------------------------------------------------------
 
 	/**
@@ -487,6 +541,12 @@ public final class ModernGui {
 		if (screen instanceof CartographyTableScreen) return Station.CARTOGRAPHY.accent;
 		if (screen instanceof EnchantmentScreen) return Station.ENCHANTING.accent;
 		if (screen instanceof BrewingStandScreen) return Station.BREWING.accent;
+		if (screen instanceof InventoryScreen) return Station.INVENTORY.accent;
+		if (screen instanceof ShulkerBoxScreen) return Station.SHULKER.accent;
+		if (screen instanceof ContainerScreen) return Station.CHEST.accent;
+		if (screen instanceof HopperScreen) return Station.HOPPER.accent;
+		if (screen instanceof CrafterScreen) return Station.CRAFTER.accent;
+		if (screen instanceof DispenserScreen) return Station.DISPENSER.accent;
 		return 0xFFFFFF;
 	}
 }

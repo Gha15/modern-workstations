@@ -11,4 +11,10 @@ public interface ContainerScreenAccessor {
 
 	@Accessor("topPos")
 	int modernWorkstations$topPos();
+
+	@Accessor("imageWidth")
+	int modernWorkstations$imageWidth();
+
+	@Accessor("imageHeight")
+	int modernWorkstations$imageHeight();
 }

@@ -3,7 +3,9 @@ package dev.modernworkstations.mixin;
 import dev.modernworkstations.BrewingGuide;
 import dev.modernworkstations.ModernGui;
 import net.minecraft.client.Minecraft;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -36,6 +38,14 @@ public abstract class BrewingGuideMixin extends AbstractContainerScreen<BrewingS
 		if (this.modernWorkstations$guide == null) {
 			this.modernWorkstations$guide = new BrewingGuide(this.menu);
 		}
+		BrewingGuide guide = this.modernWorkstations$guide;
+		String previous = guide.search == null ? "" : guide.search.getValue();
+		EditBox search = new EditBox(this.font, 0, 0, 100, 12, Component.translatable("modern_workstations.guide.search"));
+		search.setHint(Component.translatable("modern_workstations.guide.search").withStyle(ChatFormatting.DARK_GRAY));
+		search.setMaxLength(40);
+		search.setValue(previous);
+		search.setResponder(text -> guide.scroll(Double.MAX_VALUE));
+		guide.search = this.addRenderableWidget(search);
 		this.modernWorkstations$applyLayout();
 	}
 
@@ -60,14 +70,32 @@ public abstract class BrewingGuideMixin extends AbstractContainerScreen<BrewingS
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		BrewingGuide guide = this.modernWorkstations$guide;
 		if (guide != null) {
-			if (event.button() == 0 && guide.isOverButton(event.x(), event.y())) {
+			if (event.isLeftMouse() && guide.isOverButton(event.x(), event.y())) {
 				BrewingGuide.open = !BrewingGuide.open;
 				this.modernWorkstations$applyLayout();
 				Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 				return true;
 			}
-			if (guide.isOverGuide(event.x(), event.y())) {
+			if (guide.isOverClose(event.x(), event.y())) {
+				BrewingGuide.open = false;
+				this.modernWorkstations$applyLayout();
+				Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 				return true;
+			}
+			if (guide.isOverSearch(event.x(), event.y())) {
+				guide.search.mouseClicked(event, doubleClick);
+				this.setFocused(guide.search);
+				return true;
+			}
+			if (guide.isOverGuide(event.x(), event.y())) {
+				this.setFocused(null);
+				if (event.isLeftMouse()) {
+					guide.clickRow(event.x(), event.y());
+				}
+				return true;
+			}
+			if (guide.search != null && this.getFocused() == guide.search) {
+				this.setFocused(null);
 			}
 		}
 		return super.mouseClicked(event, doubleClick);
@@ -80,6 +108,12 @@ public abstract class BrewingGuideMixin extends AbstractContainerScreen<BrewingS
 			return guide.scroll(scrollY);
 		}
 		return super.mouseScrolled(x, y, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean isInputCaptured() {
+		BrewingGuide guide = this.modernWorkstations$guide;
+		return super.isInputCaptured() || guide != null && guide.search != null && guide.search.isFocused() && guide.search.isVisible();
 	}
 
 	@Override
