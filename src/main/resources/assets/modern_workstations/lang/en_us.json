@@ -61,5 +61,7 @@
 	"modern_workstations.accent.white": "White",
 	"modern_workstations.highlight.glow": "Glow",
 	"modern_workstations.highlight.outline": "Outline",
-	"modern_workstations.highlight.off": "Off"
+	"modern_workstations.highlight.off": "Off",
+	"modern_workstations.settings.enabled": "Modern UI",
+	"modern_workstations.settings.enabled.tooltip": "Master switch. OFF turns the whole mod off: every screen and menu looks exactly like vanilla. (This settings screen stays reachable with K or the gear button.)"
 }

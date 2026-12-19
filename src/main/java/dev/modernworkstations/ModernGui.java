@@ -111,6 +111,9 @@ public final class ModernGui {
 			return false;
 		}
 		Config config = Config.get();
+		if (!config.enabled) {
+			return false;
+		}
 		if (screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen) {
 			return config.inventory;
 		}
@@ -231,11 +234,10 @@ public final class ModernGui {
 	}
 
 	public static void drawFrame(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) {
-		// soft drop shadow
-		Paint.roundRect2(g, x - 3, y - 2, w + 6, h + 7, Paint.argb(40, SHADOW));
-		Paint.roundRect2(g, x - 2, y - 1, w + 4, h + 4, Paint.argb(60, SHADOW));
-		// edge + body
-		Paint.roundRect2(g, x - 1, y - 1, w + 2, h + 2, EDGE);
+		// soft drop shadow and edge, drawn only around the panel so a see-through panel stays see-through
+		Paint.roundOutline(g, x - 3, y - 2, w + 6, h + 7, Paint.argb(40, SHADOW));
+		Paint.roundOutline(g, x - 2, y - 1, w + 4, h + 4, Paint.argb(70, SHADOW));
+		Paint.roundOutline(g, x - 1, y - 1, w + 2, h + 2, EDGE);
 		g.fillGradient(x, y + 2, x + w, y + h - 2, bodyTop(), bodyBottom());
 		g.fill(x + 2, y, x + w - 2, y + 1, bodyTop());
 		g.fill(x + 1, y + 1, x + w - 1, y + 2, bodyTop());
@@ -251,8 +253,9 @@ public final class ModernGui {
 		for (int i = Config.get().accentSweep ? -20 : 20; i < 20; i++) {
 			int px = glowX + i;
 			if (px >= x + 4 && px < x + 4 + stripW) {
-				float a = 0.85F * (1.0F - Math.abs(i) / 20.0F);
-				g.fill(px, y, px + 1, y + 1, Paint.withAlpha(accent, Math.max(0.15F, a)));
+				float a = 1.0F - Math.abs(i) / 20.0F;
+				g.fill(px, y, px + 1, y + 1, Paint.withAlpha(Paint.lighten(accent, 0.3F * a), Math.max(0.15F, a)));
+				g.fill(px, y + 1, px + 1, y + 2, Paint.withAlpha(accent, 0.45F * a));
 			}
 		}
 		g.fill(x + 4, y + 1, x + w - 4, y + 2, Paint.withAlpha(accent, 0.10F));
@@ -303,7 +306,7 @@ public final class ModernGui {
 
 	/** A larger, accent-rimmed well used for result slots. */
 	private static void bigWell(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) {
-		float pulse = pulse(2.2, 0.35F, 0.15F);
+		float pulse = pulse(2.2, 0.45F, 0.35F);
 		Paint.roundRect(g, x - 1, y - 1, w + 2, h + 2, Paint.withAlpha(accent, pulse * 0.35F));
 		well(g, x, y, w, h);
 		Paint.roundOutline(g, x, y, w, h, Paint.withAlpha(accent, pulse));
@@ -378,7 +381,7 @@ public final class ModernGui {
 
 	private static void bigWellSmall(GuiGraphicsExtractor g, int x, int y, int accent) {
 		well(g, x, y, 18, 18);
-		float pulse = pulse(2.2, 0.35F, 0.15F);
+		float pulse = pulse(2.2, 0.45F, 0.35F);
 		Paint.roundOutline(g, x, y, 18, 18, Paint.withAlpha(accent, pulse));
 	}
 

@@ -279,6 +279,85 @@ public class ScreenshotTest implements FabricClientGameTest {
 			check(settingsOpen, "settings key did not open the settings screen");
 			context.getInput().setCursorPos(5, 5);
 			context.takeScreenshot("mw_settings");
+			// click every "look & motion" button once, like a player would, and report what changed
+			for (int row = 0; row < 7; row++) {
+				int bx = context.computeOnClient(mc -> mc.gui.screen().width / 2 + 5 + 75);
+				click(context, scale, bx, 44 + row * 22 + 10);
+			}
+			context.waitTicks(3);
+			log("after clicking: " + context.computeOnClient(mc -> {
+				dev.modernworkstations.Config c = dev.modernworkstations.Config.get();
+				return "theme=" + c.theme + " accent=" + c.accent + " opacity=" + c.opacity + " highlight=" + c.highlight
+					+ " sweep=" + c.accentSweep + " pulse=" + c.pulsingResults + " smooth=" + c.smoothProgress;
+			}));
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_settings_clicked");
+			check(context.computeOnClient(mc -> {
+				dev.modernworkstations.Config c = dev.modernworkstations.Config.get();
+				return c.theme != dev.modernworkstations.Config.Theme.SLATE && c.accent != dev.modernworkstations.Config.Accent.PER_SCREEN
+					&& c.opacity != 100 && c.highlight != dev.modernworkstations.Config.Highlight.GLOW && !c.accentSweep && !c.pulsingResults && !c.smoothProgress;
+			}), "clicking the settings buttons did not change every setting");
+
+			// Done saves; re-reading the file (as after a restart) keeps the choices
+			int sx = context.computeOnClient(mc -> mc.gui.screen().width / 2 - 155);
+			int sy = context.computeOnClient(mc -> Math.min(mc.gui.screen().height - 28, 44 + 7 * 22 + 10));
+			click(context, scale, sx + 2 * 105 + 50, sy + 10);
+			context.waitTicks(3);
+			String reloaded = context.computeOnClient(mc -> {
+				dev.modernworkstations.Config c = dev.modernworkstations.Config.reload();
+				return c.theme + "/" + c.accent + "/" + c.opacity + "/" + c.highlight;
+			});
+			log("after Done + reload from file: " + reloaded);
+			check(reloaded.equals("MIDNIGHT/TEAL/50/OUTLINE"), "settings were not saved");
+
+			// a bold combination on real screens
+			context.runOnClient(mc -> {
+				dev.modernworkstations.Config c = dev.modernworkstations.Config.get();
+				c.theme = dev.modernworkstations.Config.Theme.CRIMSON;
+				c.accent = dev.modernworkstations.Config.Accent.RED;
+				c.opacity = 60;
+				c.highlight = dev.modernworkstations.Config.Highlight.GLOW;
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CraftingScreen(
+					new net.minecraft.world.inventory.CraftingMenu(0, mc.player.getInventory()), mc.player.getInventory(),
+					net.minecraft.network.chat.Component.translatable("container.crafting")));
+			});
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_custom_crafting");
+			context.runOnClient(mc -> mc.gui.setScreen(null));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen);
+			context.waitTicks(10);
+			context.takeScreenshot("mw_custom_creative");
+			context.runOnClient(mc -> mc.gui.setScreen(null));
+			context.waitTicks(3);
+
+			// master switch: off greys out the options and restores vanilla everywhere
+			context.getInput().pressKey(options -> dev.modernworkstations.Keys.OPEN_SETTINGS);
+			context.waitTicks(5);
+			click(context, scale, sx + 50, sy + 10);
+			context.waitTicks(3);
+			String master = context.computeOnClient(mc -> {
+				boolean anyActive = false;
+				for (var child : mc.gui.screen().children()) {
+					if (child instanceof net.minecraft.client.gui.components.CycleButton<?> b && b.getY() < 44 + 7 * 22 && b.active) {
+						anyActive = true;
+					}
+				}
+				boolean styled = dev.modernworkstations.ModernGui.isStyled(new net.minecraft.client.gui.screens.inventory.CraftingScreen(
+					new net.minecraft.world.inventory.CraftingMenu(0, mc.player.getInventory()), mc.player.getInventory(), net.minecraft.network.chat.Component.empty()));
+				String sprite = dev.modernworkstations.SpriteSwap.swap(net.minecraft.resources.Identifier.withDefaultNamespace("container/creative_inventory/tab_top_selected_1")).toString();
+				return dev.modernworkstations.Config.get().enabled + "/" + anyActive + "/" + styled + "/" + sprite
+					+ "/" + dev.modernworkstations.MenuStyle.styleButtonsOn(new net.minecraft.client.gui.screens.PauseScreen(true));
+			});
+			log("master switch off: enabled/optionsActive/craftingStyled/creativeSprite/pauseStyled = " + master);
+			check(master.equals("false/false/false/minecraft:container/creative_inventory/tab_top_selected_1/false"), "master switch did not turn everything off");
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_settings_master_off");
+			click(context, scale, sx + 50, sy + 10);
+			context.waitTicks(3);
+			check(context.computeOnClient(mc -> dev.modernworkstations.Config.get().enabled), "master switch did not turn back on");
 			context.runOnClient(mc -> {
 				dev.modernworkstations.Config c = dev.modernworkstations.Config.get();
 				c.theme = dev.modernworkstations.Config.Theme.AMETHYST;

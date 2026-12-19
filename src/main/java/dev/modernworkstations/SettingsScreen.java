@@ -21,6 +21,7 @@ public final class SettingsScreen extends Screen {
 	private static final int TOP = 44;
 
 	private final @Nullable Screen parent;
+	private final List<net.minecraft.client.gui.components.AbstractWidget> options = new java.util.ArrayList<>();
 
 	public SettingsScreen(@Nullable Screen parent) {
 		super(Component.translatable("modern_workstations.settings.title"));
@@ -29,6 +30,7 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
+		this.options.clear();
 		Config c = Config.get();
 		int leftX = this.width / 2 - COLUMN_W - 5;
 		int rightX = this.width / 2 + 5;
@@ -53,13 +55,31 @@ public final class SettingsScreen extends Screen {
 		y = this.toggle(rightX, y, "pulsing_results", c.pulsingResults, v -> c.pulsingResults = v);
 		this.toggle(rightX, y, "smooth_progress", c.smoothProgress, v -> c.smoothProgress = v);
 
+		// bottom row: master switch, reset, done
 		int buttonsY = Math.min(this.height - 28, TOP + 7 * ROW + 10);
+		int third = (COLUMN_W * 2 + 10 - 10) / 3;
+		CycleButton<Boolean> master = CycleButton.onOffBuilder(c.enabled)
+			.create(leftX, buttonsY, third, 20, Component.translatable("modern_workstations.settings.enabled"), (b, v) -> {
+				c.enabled = v;
+				this.updateActive();
+			});
+		master.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("modern_workstations.settings.enabled.tooltip")));
+		this.addRenderableWidget(master);
 		this.addRenderableWidget(Button.builder(Component.translatable("modern_workstations.settings.reset"), b -> {
 			Config fresh = new Config();
 			copy(fresh, Config.get());
 			this.rebuildWidgets();
-		}).bounds(leftX, buttonsY, COLUMN_W, 20).build());
-		this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).bounds(rightX, buttonsY, COLUMN_W, 20).build());
+		}).bounds(leftX + third + 5, buttonsY, third, 20).build());
+		this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).bounds(leftX + (third + 5) * 2, buttonsY, third, 20).build());
+		this.updateActive();
+	}
+
+	/** With the master switch off, every other option is greyed out. */
+	private void updateActive() {
+		boolean on = Config.get().enabled;
+		for (var widget : this.options) {
+			widget.active = on;
+		}
 	}
 
 	private static void copy(Config from, Config to) {
@@ -70,6 +90,7 @@ public final class SettingsScreen extends Screen {
 		to.brewingGuide = from.brewingGuide;
 		to.pauseMenu = from.pauseMenu;
 		to.titleMenu = from.titleMenu;
+		to.enabled = from.enabled;
 		to.theme = from.theme;
 		to.accent = from.accent;
 		to.opacity = from.opacity;
@@ -84,6 +105,7 @@ public final class SettingsScreen extends Screen {
 			.create(x, y, COLUMN_W, 20, Component.translatable("modern_workstations.settings." + key), (b, v) -> setter.accept(v));
 		button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("modern_workstations.settings." + key + ".tooltip")));
 		this.addRenderableWidget(button);
+		this.options.add(button);
 		return y + ROW;
 	}
 
@@ -93,6 +115,7 @@ public final class SettingsScreen extends Screen {
 			.create(x, y, COLUMN_W, 20, Component.translatable("modern_workstations.settings." + key), (b, v) -> setter.accept(v));
 		button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("modern_workstations.settings." + key + ".tooltip")));
 		this.addRenderableWidget(button);
+		this.options.add(button);
 		return y + ROW;
 	}
 

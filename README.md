@@ -31,6 +31,7 @@ menu and the main menu. Everything can be switched on/off and customised in the 
   - singleplayer reads the world's real recipes (datapacks included); on servers it uses the game's built-in vanilla recipes, minus any the server doesn't allow
 - **Pause menu and main menu**: a panel behind the buttons and modern buttons with a smooth accent glow
 - **Modern UI settings** (press **K**, rebindable under Controls > Key Binds, or click the gear in the corner of the pause/main menu):
+  - **master switch** ("Modern UI: ON/OFF") turns the whole mod off for a pure vanilla look
   - turn each part on or off: workstations, chests & storage, inventory (survival + creative), recipe book, potion guide, pause menu, main menu
   - theme (Slate, Midnight, Charcoal, Amethyst, Forest, Crimson), panel opacity, accent colour (per screen or one of 9 colours)
   - slot hover style (glow, outline, off), and each animation on or off
@@ -58,7 +59,7 @@ Purely visual and client-side. It works on vanilla servers and doesn't change ga
 ## Install
 
 1. Install Fabric Loader 0.20.1+ for Minecraft 26.4 using the installer from fabricmc.net.
-2. Put `modern-workstations-1.3.0.jar` into your `.minecraft/mods` folder.
+2. Put `modern-workstations-1.3.1.jar` into your `.minecraft/mods` folder.
 3. Start the game with the Fabric profile.
 
 ## Build

@@ -15,6 +15,9 @@ public final class Config {
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("modern_workstations.json");
 	private static Config instance;
 
+	/** Master switch: off means everything looks exactly like vanilla. */
+	public boolean enabled = true;
+
 	// ---- what gets restyled ----
 	public boolean workstations = true;
 	public boolean storage = true;
@@ -39,6 +42,12 @@ public final class Config {
 		if (instance == null) {
 			instance = load();
 		}
+		return instance;
+	}
+
+	/** Re-reads the file (used by the visual test to check that settings survive a restart). */
+	public static Config reload() {
+		instance = load();
 		return instance;
 	}
 

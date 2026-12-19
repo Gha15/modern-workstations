@@ -35,7 +35,7 @@ public abstract class RecipeBookMixin {
 		int textureHeight,
 		Operation<Void> original
 	) {
-		if (Config.get().recipeBook && ModernGui.isCurrentScreenStyled()) {
+		if (Config.get().enabled && Config.get().recipeBook && ModernGui.isCurrentScreenStyled()) {
 			ModernGui.drawRecipeBook(graphics, x, y, width, height);
 		} else {
 			original.call(graphics, pipeline, texture, x, y, u, v, width, height, textureWidth, textureHeight);

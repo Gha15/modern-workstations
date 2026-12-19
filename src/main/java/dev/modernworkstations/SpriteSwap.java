@@ -72,6 +72,22 @@ public final class SpriteSwap {
 
 	private static final Map<Identifier, Identifier> CACHE = new HashMap<>();
 
+	/** Tint that moves the mod's slate-coloured sprite art to the chosen theme (white for Slate). */
+	public static int themeTint() {
+		Config.Theme theme = Config.get().theme;
+		int base = Config.Theme.SLATE.top;
+		int r = channel(theme.top >> 16, base >> 16);
+		int g = channel(theme.top >> 8, base >> 8);
+		int b = channel(theme.top, base);
+		return 0xFF000000 | (r << 16) | (g << 8) | b;
+	}
+
+	private static int channel(int value, int base) {
+		value &= 0xFF;
+		base &= 0xFF;
+		return Math.min(255, Math.round(255.0F * value / Math.max(1, base)));
+	}
+
 	public static Identifier swap(Identifier id) {
 		if (!"minecraft".equals(id.getNamespace())) {
 			return id;
@@ -85,6 +101,9 @@ public final class SpriteSwap {
 
 	private static boolean enabled(String path) {
 		Config config = Config.get();
+		if (!config.enabled) {
+			return false;
+		}
 		if (path.startsWith("container/creative_inventory/")) {
 			return config.inventory;
 		}

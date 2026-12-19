@@ -121,7 +121,7 @@ public final class BrewingGuide {
 	}
 
 	public static boolean enabled() {
-		return Config.get().brewingGuide;
+		return Config.get().enabled && Config.get().brewingGuide;
 	}
 
 	public boolean isOverButton(double mx, double my) {

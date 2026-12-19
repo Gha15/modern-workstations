@@ -32,7 +32,7 @@ public abstract class PauseScreenMixin extends Screen {
 
 	@Inject(method = "extractBackground", at = @At("TAIL"))
 	private void modernWorkstations$panel(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		if (this.showPauseMenu && Config.get().pauseMenu) {
+		if (this.showPauseMenu && Config.get().enabled && Config.get().pauseMenu) {
 			MenuStyle.drawMenuPanel(graphics, this, 10);
 		}
 	}

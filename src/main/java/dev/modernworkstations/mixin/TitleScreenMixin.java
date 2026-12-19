@@ -29,7 +29,7 @@ public abstract class TitleScreenMixin extends Screen {
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
 	)
 	private void modernWorkstations$panel(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		if (Config.get().titleMenu) {
+		if (Config.get().enabled && Config.get().titleMenu) {
 			MenuStyle.drawMenuPanel(graphics, this, 10);
 		}
 	}

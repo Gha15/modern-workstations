@@ -30,8 +30,8 @@ public final class MenuStyle {
 	public static boolean styleButtonsOn(Screen screen) {
 		Config config = Config.get();
 		return screen instanceof SettingsScreen
-			|| screen instanceof PauseScreen && config.pauseMenu
-			|| screen instanceof TitleScreen && config.titleMenu;
+			|| config.enabled && screen instanceof PauseScreen && config.pauseMenu
+			|| config.enabled && screen instanceof TitleScreen && config.titleMenu;
 	}
 
 	public static boolean styleCurrentButtons() {
@@ -57,8 +57,12 @@ public final class MenuStyle {
 
 		Config.Theme theme = Config.get().theme;
 		int accent = accent();
-		int top = active ? Paint.lighten(theme.top, 0.06F) : Paint.darken(theme.top, 0.2F);
-		int bottom = active ? theme.bottom : Paint.darken(theme.bottom, 0.2F);
+		int top = active ? Paint.lighten(theme.top, 0.06F) : Paint.darken(theme.top, 0.55F);
+		int bottom = active ? theme.bottom : Paint.darken(theme.bottom, 0.55F);
+		if (!active) {
+			// disabled: flat, dim and translucent so it clearly reads as greyed out
+			alpha *= 0.55F;
+		}
 		top = Paint.mix(top & 0xFFFFFF, accent, 0.22F * hover);
 		bottom = Paint.mix(bottom & 0xFFFFFF, accent, 0.12F * hover);
 
