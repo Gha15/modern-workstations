@@ -186,6 +186,17 @@ for (x0, y0, x1, y1) in [(6, 0, 8, 3), (6, 11, 8, 14), (0, 6, 3, 8), (11, 6, 14,
     d.rectangle([x0, y0, x1, y1], fill=c)
 save(gear, ROOT, "modern_workstations/textures/gui/sprites/icon/settings.png")
 
+# settings menus: list scrollbar (nine-slice 6 x 32, border 1, like vanilla's layout)
+WG = os.path.join(ROOT, "modern_workstations/textures/gui/sprites/widget")
+nine = '{"gui": {"scaling": {"type": "nine_slice", "width": 6, "height": 32, "border": 1}}}\n'
+thumb = tile(6, 32, 0xA9B4C4, 0x7D8796, 0x0B0D11)
+save(thumb, WG, "scroller.png")
+track = tile(6, 32, 0x101318, 0x161A21, 0x0B0D11)
+save(track, WG, "scroller_background.png")
+for n in ("scroller", "scroller_background"):
+    with open(os.path.join(WG, n + ".png.mcmeta"), "w") as f:
+        f.write(nine)
+
 # mod icon: dark rounded tile, 3x3 grid, arrow, accent rim
 S = 128
 icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))

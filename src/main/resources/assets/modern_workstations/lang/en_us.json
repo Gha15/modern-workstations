@@ -63,5 +63,7 @@
 	"modern_workstations.highlight.outline": "Outline",
 	"modern_workstations.highlight.off": "Off",
 	"modern_workstations.settings.enabled": "Modern UI",
-	"modern_workstations.settings.enabled.tooltip": "Master switch. OFF turns the whole mod off: every screen and menu looks exactly like vanilla. (This settings screen stays reachable with K or the gear button.)"
+	"modern_workstations.settings.enabled.tooltip": "Master switch. OFF turns the whole mod off: every screen and menu looks exactly like vanilla. (This settings screen stays reachable with K or the gear button.)",
+	"modern_workstations.settings.options_menus": "Settings menus",
+	"modern_workstations.settings.options_menus.tooltip": "Minecraft's Options screen and its menus (Video, Sound, Controls, Key Binds...). With Sodium installed, the Video Settings menu is left as it is."
 }

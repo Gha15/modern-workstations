@@ -17,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SettingsScreen extends Screen {
 	private static final int COLUMN_W = 150;
-	private static final int ROW = 22;
-	private static final int TOP = 44;
+	private static final int ROW = 21;
+	private static final int TOP = 42;
 
 	private final @Nullable Screen parent;
 	private final List<net.minecraft.client.gui.components.AbstractWidget> options = new java.util.ArrayList<>();
@@ -43,7 +43,8 @@ public final class SettingsScreen extends Screen {
 		y = this.toggle(leftX, y, "recipe_book", c.recipeBook, v -> c.recipeBook = v);
 		y = this.toggle(leftX, y, "brewing_guide", c.brewingGuide, v -> c.brewingGuide = v);
 		y = this.toggle(leftX, y, "pause_menu", c.pauseMenu, v -> c.pauseMenu = v);
-		this.toggle(leftX, y, "title_menu", c.titleMenu, v -> c.titleMenu = v);
+		y = this.toggle(leftX, y, "title_menu", c.titleMenu, v -> c.titleMenu = v);
+		this.toggle(leftX, y, "options_menus", c.optionsMenus, v -> c.optionsMenus = v);
 
 		// right column: look and motion
 		y = TOP;
@@ -56,7 +57,7 @@ public final class SettingsScreen extends Screen {
 		this.toggle(rightX, y, "smooth_progress", c.smoothProgress, v -> c.smoothProgress = v);
 
 		// bottom row: master switch, reset, done
-		int buttonsY = Math.min(this.height - 28, TOP + 7 * ROW + 10);
+		int buttonsY = Math.min(this.height - 28, TOP + 8 * ROW + 6);
 		int third = (COLUMN_W * 2 + 10 - 10) / 3;
 		CycleButton<Boolean> master = CycleButton.onOffBuilder(c.enabled)
 			.create(leftX, buttonsY, third, 20, Component.translatable("modern_workstations.settings.enabled"), (b, v) -> {
@@ -91,6 +92,7 @@ public final class SettingsScreen extends Screen {
 		to.pauseMenu = from.pauseMenu;
 		to.titleMenu = from.titleMenu;
 		to.enabled = from.enabled;
+		to.optionsMenus = from.optionsMenus;
 		to.theme = from.theme;
 		to.accent = from.accent;
 		to.opacity = from.opacity;
@@ -125,7 +127,7 @@ public final class SettingsScreen extends Screen {
 		int leftX = this.width / 2 - COLUMN_W - 5;
 		int panelW = COLUMN_W * 2 + 10 + 20;
 		int panelTop = 8;
-		int panelBottom = Math.min(this.height - 28, TOP + 7 * ROW + 10) + 30;
+		int panelBottom = Math.min(this.height - 28, TOP + 8 * ROW + 6) + 30;
 		ModernGui.drawFrame(graphics, leftX - 10, panelTop, panelW, panelBottom - panelTop, MenuStyle.accent());
 	}
 

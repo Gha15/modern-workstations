@@ -282,7 +282,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			// click every "look & motion" button once, like a player would, and report what changed
 			for (int row = 0; row < 7; row++) {
 				int bx = context.computeOnClient(mc -> mc.gui.screen().width / 2 + 5 + 75);
-				click(context, scale, bx, 44 + row * 22 + 10);
+				click(context, scale, bx, 42 + row * 21 + 10);
 			}
 			context.waitTicks(3);
 			log("after clicking: " + context.computeOnClient(mc -> {
@@ -300,7 +300,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 
 			// Done saves; re-reading the file (as after a restart) keeps the choices
 			int sx = context.computeOnClient(mc -> mc.gui.screen().width / 2 - 155);
-			int sy = context.computeOnClient(mc -> Math.min(mc.gui.screen().height - 28, 44 + 7 * 22 + 10));
+			int sy = context.computeOnClient(mc -> Math.min(mc.gui.screen().height - 28, 42 + 8 * 21 + 6));
 			click(context, scale, sx + 2 * 105 + 50, sy + 10);
 			context.waitTicks(3);
 			String reloaded = context.computeOnClient(mc -> {
@@ -341,7 +341,7 @@ public class ScreenshotTest implements FabricClientGameTest {
 			String master = context.computeOnClient(mc -> {
 				boolean anyActive = false;
 				for (var child : mc.gui.screen().children()) {
-					if (child instanceof net.minecraft.client.gui.components.CycleButton<?> b && b.getY() < 44 + 7 * 22 && b.active) {
+					if (child instanceof net.minecraft.client.gui.components.CycleButton<?> b && b.getY() < 42 + 8 * 21 && b.active) {
 						anyActive = true;
 					}
 				}
@@ -367,6 +367,45 @@ public class ScreenshotTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			hover(context, scale, context.computeOnClient(mc -> mc.gui.screen().width / 2), context.computeOnClient(mc -> mc.gui.screen().height / 4 + 40));
 			context.takeScreenshot("mw_pause_amethyst_gold");
+
+			// ---- Minecraft's settings menus ----
+			context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options)));
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_options");
+			context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options)));
+			context.waitTicks(10);
+			hover(context, scale, context.computeOnClient(mc -> mc.gui.screen().width / 2 - 80), 60);
+			context.takeScreenshot("mw_options_video");
+			context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.SoundOptionsScreen(null, mc.options)));
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_options_sound");
+			context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options)));
+			context.waitTicks(10);
+			context.takeScreenshot("mw_options_keybinds");
+			String styledOptions = context.computeOnClient(mc -> {
+				var video = new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options);
+				var sound = new net.minecraft.client.gui.screens.options.SoundOptionsScreen(null, mc.options);
+				var main = new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options);
+				String normal = dev.modernworkstations.MenuStyle.isStyledOptionsScreen(main) + "/" + dev.modernworkstations.MenuStyle.isStyledOptionsScreen(video)
+					+ "/" + dev.modernworkstations.MenuStyle.isStyledOptionsScreen(sound);
+				System.setProperty("modern_workstations.assumeSodium", "true");
+				String withSodium = dev.modernworkstations.MenuStyle.isStyledOptionsScreen(main) + "/" + dev.modernworkstations.MenuStyle.isStyledOptionsScreen(video)
+					+ "/" + dev.modernworkstations.MenuStyle.isStyledOptionsScreen(sound);
+				return normal + " | sodium: " + withSodium;
+			});
+			log("options styled main/video/sound = " + styledOptions);
+			check(styledOptions.equals("true/true/true | sodium: true/false/true"), "settings menus / Sodium rule wrong");
+			context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options)));
+			context.waitTicks(10);
+			context.getInput().setCursorPos(5, 5);
+			context.takeScreenshot("mw_options_video_with_sodium");
+			context.runOnClient(mc -> {
+				System.clearProperty("modern_workstations.assumeSodium");
+				mc.gui.setScreen(null);
+			});
+			context.waitTicks(3);
 
 			// ---- toggles: turning workstations off gives vanilla back ----
 			boolean styledOn = context.computeOnClient(mc -> dev.modernworkstations.ModernGui.isStyled(new net.minecraft.client.gui.screens.inventory.CraftingScreen(

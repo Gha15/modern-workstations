@@ -15,7 +15,10 @@
 		"KeybindTickMixin",
 		"ButtonStyleMixin",
 		"PauseScreenMixin",
-		"TitleScreenMixin"
+		"TitleScreenMixin",
+		"SliderStyleMixin",
+		"OptionsListMixin",
+		"OptionsPanelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

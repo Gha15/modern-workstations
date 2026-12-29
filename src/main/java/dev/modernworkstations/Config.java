@@ -26,6 +26,7 @@ public final class Config {
 	public boolean brewingGuide = true;
 	public boolean pauseMenu = true;
 	public boolean titleMenu = true;
+	public boolean optionsMenus = true;
 
 	// ---- look ----
 	public Theme theme = Theme.SLATE;

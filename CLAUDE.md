@@ -22,3 +22,5 @@
 - Settings live in `Config` (config/modern_workstations.json) and are edited in `SettingsScreen` (key K via `Keys`/`OptionsMixin`).
   Every visual feature must respect its toggle. Sprite art is in the `modern_workstations` namespace and swapped in by
   `SpriteSwap` + `GuiSpriteMixin`; never override `minecraft:` assets directly. Regenerate art with `python3 tools/generate_sprites.py`.
+- Other mods' screens are left alone. `Compat.sodium()` (property `modern_workstations.assumeSodium` simulates it in tests):
+  with Sodium installed the vanilla VideoSettingsScreen is not restyled.

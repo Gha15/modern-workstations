@@ -67,7 +67,9 @@ public final class SpriteSwap {
 		"recipe_book/slot_uncraftable",
 		"recipe_book/tab",
 		"recipe_book/tab_selected",
-		"icon/settings"
+		"icon/settings",
+		"widget/scroller",
+		"widget/scroller_background"
 	);
 
 	private static final Map<Identifier, Identifier> CACHE = new HashMap<>();
@@ -106,6 +108,9 @@ public final class SpriteSwap {
 		}
 		if (path.startsWith("container/creative_inventory/")) {
 			return config.inventory;
+		}
+		if (path.startsWith("widget/")) {
+			return MenuStyle.currentIsStyledOptionsScreen();
 		}
 		if (path.startsWith("recipe_book/")) {
 			return config.recipeBook && ModernGui.isCurrentScreenStyled();
